@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diskhoji</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='9' y='9' width='12' height='13' rx='1.5' fill='%231b69b2'/%3E%3Crect x='22.500' y='9' width='8.500' height='7.500' rx='1.500' fill='%232aadce'/%3E%3Crect x='22.500' y='18' width='8.500' height='13' rx='1.500' fill='%23027a58'/%3E%3Crect x='9' y='23.500' width='12' height='7.500' rx='1.500' fill='%23d98605'/%3E%3Ccircle cx='20' cy='20' r='17' fill='none' stroke='%23e8b65a' stroke-width='3'/%3E%3C/svg%3E">
+<style>@font-face{font-family:Mukta;src:url(/api/font/400) format('truetype');font-weight:100 500}
+@font-face{font-family:Mukta;src:url(/api/font/600) format('truetype');font-weight:501 900}
+:root{color-scheme:dark;
+--bg:#0b1a24;--well:#081319;--panel:#10222d;--raised:#183040;--line:#234050;--ink:#e9f1f3;--ink2:#adc1ca;--ink3:#86a0ac;--gold:#e8b65a;--ongold:#1b1304;--danger:#f58a7b;--hover:rgba(255,255,255,.055);--sel:rgba(232,182,90,.17);--glow:#f2c878}
+:root[data-theme=light]{color-scheme:light;
+--bg:#dbe7ec;--well:#eaf1f4;--panel:#f8fbfc;--raised:#fff;--line:#c3d3da;--ink:#0f2530;--ink2:#3a5562;--ink3:#567079;--gold:#e0a43a;--ongold:#1b1304;--danger:#ad3325;--hover:rgba(15,37,48,.055);--sel:rgba(224,164,58,.26);--glow:#6f4a06}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.4 Mukta,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;border-radius:7px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+#app{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+/* top bar */
+#top{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--panel)}
+#mark{width:30px;height:30px;flex:none}
+#nm{font-size:18px;font-weight:700;margin:0 6px 0 2px}
+#crumbs{flex:1;display:flex;align-items:center;overflow:hidden;white-space:nowrap;margin-left:4px}
+#crumbs button{padding:4px 7px;color:var(--ink2);font-size:16px}
+#crumbs button:hover{background:var(--hover);color:var(--ink)}
+#crumbs button:last-child{color:var(--ink);font-weight:700}
+#crumbs i{color:var(--ink3);font-style:normal}
+#find{width:250px;background:var(--well);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+#find::placeholder{color:var(--ink3)}
+.b{padding:7px 14px;color:var(--ink2);white-space:nowrap}
+.b:hover{background:var(--hover);color:var(--ink)}
+.b.line{border:1px solid var(--line)}
+.ic{display:flex;align-items:center;gap:7px;padding:7px 11px}
+.ic svg{width:20px;height:20px;flex:none}
+.glow{color:var(--glow);font-weight:700;border-radius:20px;background:color-mix(in srgb,var(--gold) 20%,transparent);animation:glow 2.6s ease-in-out infinite}
+.glow:hover{color:var(--glow);background:color-mix(in srgb,var(--gold) 36%,transparent)}
+.glow.soft{animation-delay:1.3s}
+@keyframes glow{0%,100%{box-shadow:0 0 3px 0 color-mix(in srgb,var(--gold) 35%,transparent)}50%{box-shadow:0 0 16px 3px color-mix(in srgb,var(--gold) 75%,transparent)}}
+#start .corner{position:absolute;top:18px;right:22px;display:flex;gap:10px;width:auto}
+.b.go{background:var(--gold);color:var(--ongold);font-weight:700}
+.b.go:hover{filter:brightness(1.07)}
+.b.bad{color:var(--danger)}
+.menu{position:relative}
+.menu div{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:250px;background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:6px;display:none;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+.menu.on div{display:grid}
+.menu div button{text-align:left;padding:8px 12px}
+.menu div button:hover{background:var(--hover)}
+.menu hr{width:100%;border:0;border-top:1px solid var(--line);margin:5px 0}
+/* the disk itself */
+#disk{background:var(--panel);padding:4px 20px 14px;border-bottom:1px solid var(--line)}
+#sum{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#sum b{font-size:33px;line-height:1.15;font-weight:700}
+#sum span{color:var(--ink2);font-size:16px}
+#sum .free{margin-left:auto}
+#sum .warn{color:var(--ink2);text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:4px;padding:0}
+#bar{display:flex;gap:2px;height:20px;margin:7px 0 9px;border-radius:5px;overflow:hidden}
+#bar button{border-radius:0;height:100%;padding:0;min-width:3px;transition:opacity .15s}
+#bar .o{background:var(--line)}#bar .f{background:var(--well)}
+#key{display:flex;flex-wrap:wrap;gap:2px 4px;margin-left:-8px}
+#key button{padding:2px 8px;color:var(--ink2);font-size:14px;display:flex;gap:7px;align-items:center}
+#key button:hover,#key button.on{background:var(--hover);color:var(--ink)}
+#key u{width:11px;height:11px;border-radius:3px;flex:none}
+#key em{font-style:normal;color:var(--ink3)}
+.dim{opacity:.28}
+/* work area */
+#work{display:grid;grid-template-columns:196px 356px minmax(0,1fr);min-height:0;transition:grid-template-columns .24s ease}
+#work.shut{grid-template-columns:62px 0px minmax(0,1fr)}
+.shut #side{visibility:hidden;border:0;overflow:hidden}
+#side>*{min-width:290px}
+#rail{background:var(--panel);padding:12px 8px;display:flex;flex-direction:column;gap:2px;overflow:auto}
+#rail button{display:grid;grid-template-columns:22px minmax(0,1fr);gap:0 11px;align-items:center;min-height:46px;overflow:hidden;white-space:nowrap;text-align:left;padding:7px 12px;color:var(--ink2);line-height:1.25;flex:none}
+#rail button:hover{background:var(--hover)}
+#rail button[aria-selected=true]{background:var(--sel);color:var(--ink);font-weight:700}
+#rail svg{width:22px;height:22px}#rail .fold{color:var(--ink3);min-height:40px;margin-bottom:4px}#rail .fold svg{transition:transform .24s}.shut #rail .fold svg{transform:rotate(180deg)}.shut #rail span{opacity:0}
+#rail small{display:block;font-size:13.5px;font-weight:500;color:var(--ink3)}
+#rail [aria-selected=true] small{color:var(--ink2)}
+#side{background:var(--panel);border-left:1px solid var(--line);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#side header{padding:13px 16px 9px}
+#side h2{margin:0;font-size:19px;line-height:1.2}
+#side header p{margin:3px 0 0;color:var(--ink2);font-size:14px}
+#list{flex:1;overflow:auto;padding:0 8px 12px}
+.r{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 9px;width:100%;text-align:left;padding:5px 9px;border-radius:7px;position:relative;isolation:isolate;cursor:pointer}
+.r:hover{background:var(--hover)}.r.sel{background:var(--sel)}
+.r .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r .s{color:var(--ink2);text-align:right}
+.r small{grid-column:2/4;color:var(--ink3);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r u{width:11px;height:11px;border-radius:3px}
+.r .w{position:absolute;left:0;bottom:0;height:2px;border-radius:2px;opacity:.75}
+.r.tree{grid-template-columns:18px auto minmax(0,1fr) auto}
+.tw{width:18px;color:var(--ink3);text-align:center;padding:0}
+.g{margin:4px 0 12px;border:1px solid var(--line);border-radius:10px;padding:4px}
+.g>header{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:8px 10px 6px!important;gap:0 8px}
+.g h3{margin:0;font-size:16px}.g header b{font-size:16px}
+.g header p{grid-column:1/3}
+.keep{color:var(--gold);font-weight:700;font-size:13.5px}
+:root[data-theme=light] .keep{color:#7d560c}
+.g .b{margin:3px 4px 5px;padding:5px 12px}
+/* chart */
+#stage{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--bg);min-height:0}
+#tools{display:flex;align-items:center;gap:8px;padding:10px 14px;flex-wrap:wrap}
+#note{flex:1 1 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg{display:flex;background:var(--well);border-radius:9px;padding:3px}
+.seg button{padding:5px 15px;color:var(--ink2);border-radius:7px}
+.seg button[aria-pressed=true]{background:var(--raised);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+#tools label{color:var(--ink2);display:flex;gap:6px;align-items:center}
+#tools select{background:var(--well);border:1px solid var(--line);border-radius:7px;padding:4px 8px}
+#reset{position:absolute;right:12px;top:12px;background:var(--raised);z-index:2}
+#box{position:relative;margin:0 14px 14px;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:10px;touch-action:none;display:block}
+#tip{position:absolute;pointer-events:none;z-index:5;background:var(--raised);border:1px solid var(--line);border-radius:9px;padding:8px 12px;max-width:300px;display:none;box-shadow:0 8px 26px rgba(0,0,0,.3)}
+#tip b{display:block;overflow-wrap:anywhere;line-height:1.25}#tip span{color:var(--ink2);font-size:14px}
+.x{position:absolute;top:12px;right:12px;width:36px;height:36px;padding:7px;color:var(--ink2);background:var(--hover);border-radius:50%}
+.x:hover{color:var(--ink);background:var(--sel)}.x svg{width:22px;height:22px;display:block}
+.card{position:relative}.card h2{padding-right:40px}
+#pop{position:absolute;z-index:6;width:min(370px,calc(100% - 16px));background:var(--raised);border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:none;box-shadow:0 22px 60px rgba(4,12,17,.38)}
+#pop h3{margin:0 40px 0 0;font-size:20px;line-height:1.2;overflow-wrap:anywhere}#pop>p{margin:3px 40px 0 0;color:var(--ink2);font-size:14px;overflow-wrap:anywhere}
+#pop .big{font-size:36px;font-weight:700;line-height:1.15;margin:10px 0 2px;display:flex;align-items:baseline;gap:9px}#pop .big span{font-size:15px;font-weight:500;color:var(--ink2)}
+#pop dl{display:grid;grid-template-columns:auto 1fr;gap:3px 16px;margin:8px 0 0}#pop dt{color:var(--ink2)}#pop dd{margin:0}
+#pop .in{margin:10px -9px 0;border-top:1px solid var(--line);padding-top:7px}
+#pop .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#pop .row .b{padding:8px 14px;font-size:15px}
+/* selected item */
+#pick{display:flex;align-items:center;gap:12px;background:var(--panel);border-top:1px solid var(--line);padding:8px 16px;min-height:55px}
+#pick p{margin:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#pick b{font-weight:700}#pick span{color:var(--ink2)}
+.shade{position:fixed;inset:0;z-index:30;background:rgba(4,12,17,.62);display:none;place-items:center;padding:16px}
+.shade.on{display:grid}
+.card{background:var(--raised);border:1px solid var(--line);border-radius:14px;padding:22px;width:min(480px,100%);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.card h2{margin:0 0 8px;font-size:22px;line-height:1.2}.card p{margin:0 0 10px;color:var(--ink2)}
+.card .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+#gbox{width:min(96vw,1240px,calc((100vh - 110px)*2.3636));color:#dbe7ec;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}#gm{background:rgba(3,10,16,.9)}
+#gcv{position:static;width:100%;height:auto;aspect-ratio:1040/440;border-radius:16px;outline:none}#gcv:focus-visible{box-shadow:0 0 0 2px #f0c36a}#gbox p{margin:0;flex:1}#gx{color:#fff;border:1px solid rgba(255,255,255,.4)}#gx:hover{background:rgba(255,255,255,.12);color:#fff}
+#toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:9px;padding:9px 18px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40;max-width:90vw}
+#toast.on{opacity:1}
+/* start screen */
+#start{position:fixed;inset:0;z-index:25;background:var(--bg);display:none;place-items:center;overflow:auto;padding:24px}
+#start.on{display:grid}
+#pane{width:min(640px,100%)}
+#start .v:last-child span{grid-column:1/3}#start h1{font-size:46px;line-height:1.05;margin:0;display:flex;align-items:center;gap:14px}
+#start h1 svg{width:58px;height:58px}#start h1 small{font-size:28px;font-weight:400;color:var(--ink3)}
+#start .lead{font-size:18px;color:var(--ink2);margin:8px 0 26px}
+.path{display:flex;gap:8px;margin-bottom:22px}.path input{flex:1;background:var(--well);border:1px solid var(--line);border-radius:9px;padding:10px 14px;font-size:16px}
+.v{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:10px}
+.v:hover{border-color:var(--gold)}.v b{font-size:18px}.v>:nth-child(even){text-align:right}.v span{color:var(--ink2)}
+.v i{grid-column:1/3;height:9px;border-radius:5px;background:var(--well);overflow:hidden;margin-top:7px}.v i i{display:block;height:100%;margin:0;background:#2aadce}
+#scan{display:none}#scan b{font-size:66px;line-height:1.1;display:block}
+#scan i{display:block;height:12px;background:var(--well);border-radius:6px;overflow:hidden;margin:20px 0}#scan i i{margin:0;height:100%;background:var(--gold);width:0}
+#note i{display:inline-block;width:11px;height:11px;border-radius:3px;margin:0 5px 0 7px}
+#note{color:var(--ink3);font-size:13.5px;padding-left:4px}
+@media(max-width:1180px){#work{grid-template-columns:184px 292px minmax(0,1fr)}#find{width:170px}#top .ic span{display:none}#note{display:none}}
+@media(max-width:820px){body{overflow:auto}#app{height:auto;display:block}#work,#work.shut{display:flex;flex-direction:column}#rail .fold{display:none!important}#stage{order:-1;height:74vh}#rail{flex-direction:row;padding:8px}#rail button{white-space:nowrap}#side{height:480px;border:0}#pick{position:sticky;bottom:0;flex-wrap:wrap}#find{width:100%;order:9}#top{flex-wrap:wrap}#sum .free{margin-left:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.glow{animation:none;box-shadow:0 0 9px 1px color-mix(in srgb,var(--gold) 55%,transparent)}}
+
+/* additions for real data */
+[hidden]{display:none!important}
+.r.multi{background:var(--sel)}
+#side header .hd{display:flex;align-items:center;gap:8px}#side h2{flex:1}
+#side select{background:var(--well);border:1px solid var(--line);border-radius:7px;padding:3px 6px;font-size:14px;color:var(--ink2)}
+.more{display:block;width:100%;text-align:left;padding:6px 12px;color:var(--ink2)}.more:hover{background:var(--hover);color:var(--ink)}
+.ext{grid-template-columns:minmax(0,1fr) auto;padding-left:29px;cursor:default}.ext small{grid-column:1/3}
+.say{padding:4px 9px;color:var(--ink2);margin:0 0 10px}
+.meter{height:8px;border-radius:4px;background:var(--well);overflow:hidden;margin:4px 9px 12px}.meter i{display:block;height:100%;background:var(--gold);width:0}
+#ctx{position:fixed;z-index:35;min-width:230px;max-width:320px;background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:6px;display:none;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+#ctx.on{display:grid}#ctx p{margin:2px 12px 5px;color:var(--ink2);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ctx button{text-align:left;padding:7px 12px}#ctx button:hover,#ctx button:focus{background:var(--hover)}#ctx hr{width:100%;border:0;border-top:1px solid var(--line);margin:5px 0}
+.card .plist{max-height:240px;overflow:auto;margin:0 0 10px;padding:8px 12px;background:var(--well);border-radius:8px;list-style:none;font-size:14px;overflow-wrap:anywhere}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:8px 0 0}.card dt{color:var(--ink2)}.card dd{margin:0;overflow-wrap:anywhere}
+.card a{color:inherit;text-decoration-color:var(--gold);text-underline-offset:3px}.card code{background:var(--well);border-radius:5px;padding:1px 6px;font-size:.95em}
+.card{max-height:calc(100vh - 32px);overflow:auto}
+#start #home{position:relative}#start details{margin:14px 0;color:var(--ink2)}#start summary{cursor:pointer;padding:4px 0}
+#start details label{display:flex;gap:9px;align-items:center;margin:8px 0}#start details input[type=text]{flex:1;background:var(--well);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+#start .fine{color:var(--ink3);font-size:14px;margin:8px 0}
+#start .v:last-child span{grid-column:auto}#start .v.wide span{grid-column:1/3;text-align:left}
+#curp{color:var(--ink3);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 0 18px;direction:rtl;text-align:left}
+#scan i.any i{width:30%;animation:any 1.4s ease-in-out infinite alternate}@keyframes any{from{margin-left:0}to{margin-left:70%}}
+input[type=checkbox]{accent-color:var(--gold);width:16px;height:16px}
+#load{position:absolute;inset:0;display:none;place-items:center;color:var(--ink2);font-size:16px;text-align:center;padding:20px;pointer-events:none}#load.on{display:grid}
+@media(prefers-reduced-motion:reduce){#scan i.any i{animation:none;width:100%;opacity:.5}}
+@media(max-width:820px){#start h1{font-size:36px}.path{flex-wrap:wrap}.path input{flex:1 1 100%}#start{place-items:start center;padding-top:74px}}
+</style>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('dk-theme')==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><symbol id="rope" viewBox="0 0 40 40"><rect x="9" y="9" width="12" height="13" rx="1.5" fill="#1b69b2"/><rect x="22.500" y="9" width="8.500" height="7.500" rx="1.500" fill="#2aadce"/><rect x="22.500" y="18" width="8.500" height="13" rx="1.500" fill="#027a58"/><rect x="9" y="23.500" width="12" height="7.500" rx="1.500" fill="#d98605"/><circle cx="20" cy="20" r="17" fill="none" stroke="#e8b65a" stroke-width="3" stroke-dasharray="4.500 1.400"/></symbol></svg>
+<div id="app">
+ <div id="top"><svg id="mark" aria-label="Diskhoji"><use href="#rope"/></svg><b id="nm">Diskhoji</b><nav id="crumbs" aria-label="Folder path"></nav>
+  <input id="find" type="search" placeholder="Find a file or folder" aria-label="Find a file or folder">
+  <button class="b ic" id="rescan" title="Scan the same place again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3.500v4.200h-4.200" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Rescan</span></button>
+  <button class="b ic" data-m="start" title="Scan a different folder or disk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 6.500a1.500 1.500 0 0 1 1.500-1.500h4l2 2.500h8a1.500 1.500 0 0 1 1.500 1.500v8.500a1.500 1.500 0 0 1-1.500 1.500H5a1.500 1.500 0 0 1-1.500-1.500z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>New scan</span></button>
+  <button class="b ic" data-m="theme" title="Switch between light and night" aria-label="Switch theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+  <button class="b ic glow" data-m="game" title="Play The Seeker's Voyage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3v12H4.500C6 10.500 8.500 6 11 3z" fill="currentColor"/><path d="M13 6c3 2.200 5 5.300 5.800 9H13z" fill="currentColor" opacity=".65"/><path d="M3 17h18l-2.500 4h-13z" fill="currentColor"/></svg><span>Play</span></button>
+  <button class="b ic glow soft" data-m="about" title="About Diskhoji"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5.500" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/><circle cx="12" cy="7.600" r="1.400" fill="currentColor"/></svg><span>About</span></button>
+  <div class="menu" id="menu"><button class="b line" id="menub" aria-haspopup="true">Menu</button><div>
+   <button data-m="csv">Export as CSV</button><button data-m="term">Open terminal here</button><button data-m="trash">Empty the trash</button></div></div>
+ </div>
+ <section id="disk"><div id="sum"></div><div id="bar"></div><div id="key"></div></section>
+ <div id="work">
+  <div id="rail" role="tablist" aria-label="Lists"></div>
+  <section id="side"><header><div class="hd"><h2 id="ttl"></h2><select id="sort" aria-label="Sort folders by" title="Sort by"><option value="size">Size</option><option value="name">Name</option><option value="items">Items</option><option value="date">Last changed</option></select></div><p id="sub"></p></header><div id="list"></div></section>
+  <section id="stage"><div id="tools">
+    <div class="seg" id="views"></div>
+    <label>Colour <select id="col"><option value="k">Kind of file</option><option value="a">Last changed</option><option value="t">Folder</option></select></label>
+    <label id="hl">Height <select id="hgt"><option value="a">Age</option><option value="s">Size</option></select></label>
+    <label id="wl" title="Add free space, and space used outside this scan, as blocks" hidden><input type="checkbox" id="whole">Whole disk</label>
+    <span id="note"></span></div>
+   <div id="box"><canvas id="cv"></canvas><button class="b line" id="reset" title="Put the camera back">Reset view</button><div id="load"></div><div id="tip"></div><div id="pop" role="dialog" aria-label="Details"></div></div></section>
+ </div>
+ <div id="pick"><p id="info"></p><button class="b" id="bo">Open</button><button class="b" id="bs">Show in folder</button><button class="b line bad" id="bd">Delete…</button></div>
+</div>
+<div id="start"><div class="corner"><button class="b line" id="back" hidden>Back to the last scan</button><button class="b ic glow" data-m="game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3v12H4.500C6 10.500 8.500 6 11 3z" fill="currentColor"/><path d="M13 6c3 2.200 5 5.300 5.800 9H13z" fill="currentColor" opacity=".65"/><path d="M3 17h18l-2.500 4h-13z" fill="currentColor"/></svg><span>Play</span></button><button class="b ic glow soft" data-m="about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5.500" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/><circle cx="12" cy="7.600" r="1.400" fill="currentColor"/></svg><span>About</span></button></div><div id="pane"><div id="home"><h1><svg><use href="#rope"/></svg>Diskhoji <small lang="hi">खोजी</small></h1><p class="lead">See what fills your disk, then get the space back.</p>
+ <div class="path"><input id="pathin" spellcheck="false" aria-label="Folder to scan"><button class="b line" id="br">Browse</button><button class="b go" id="sc">Scan folder</button></div>
+ <div id="vols"></div>
+ <details id="opts"><summary id="optsum">Scan options</summary><label><input type="checkbox" id="skiph">Skip hidden files and folders</label><label>Leave out names <input type="text" id="excl" placeholder="node_modules, *.iso, Cache*" spellcheck="false"></label><p class="fine">Separate names with commas. * and ? stand for any characters. What you leave out isn't counted in any size.</p></details>
+ <p class="fine">A scan stays on the disk it starts on, and nothing leaves this computer.</p>
+ <p class="fine" id="adm" hidden>To read every folder, start Diskhoji with <code>sudo diskhoji --web</code>, or from an administrator terminal on Windows.</p></div>
+ <div id="scan"><p class="lead" style="margin:0" id="sw">Scanning</p><b id="sb">0 B</b><i id="sbar"><i id="sp"></i></i><p class="lead" id="sf" style="margin-bottom:6px"></p><p id="curp"></p><button class="b line" id="stop">Cancel scan</button></div></div></div>
+<div class="shade" id="del"><div class="card" role="dialog" aria-modal="true" aria-labelledby="dt"><button class="x" data-close aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg></button><h2 id="dt"></h2><p id="dp"></p><ul class="plist" id="dl" hidden></ul><p>Moving to the trash is reversible, and the space is freed when you empty it. Deleting permanently frees it now and can't be undone.</p><div class="row"><button class="b" id="dc">Cancel</button><button class="b line bad" id="dx">Delete permanently</button><button class="b go" id="dm">Move to trash</button></div></div></div>
+<div class="shade" id="ab"><div class="card" role="dialog" aria-modal="true" aria-labelledby="abt"><button class="x" data-close aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg></button><h2 id="abt">Diskhoji <span lang="hi" style="font-weight:400">खोजी</span></h2><p>Khoji means seeker. It shows what fills your disk and helps you get the space back.</p><p>This page comes from the Diskhoji running on this computer. No account, no tracking, and nothing about your files leaves it.</p>
+<dl><dt>Version</dt><dd>__DK_VERSION__</dd><dt>Made by</dt><dd><a href="https://theaivibe.org/about" target="_blank" rel="noopener noreferrer">Prateek Singh</a></dd><dt>Website</dt><dd><a href="https://diskhoji.org" target="_blank" rel="noopener noreferrer">diskhoji.org</a></dd><dt>Source</dt><dd><a href="https://github.com/singhpratech/diskhoji" target="_blank" rel="noopener noreferrer">github.com/singhpratech/diskhoji</a></dd><dt>Sister app</dt><dd><a href="https://kevat.app" target="_blank" rel="noopener noreferrer">Kevat, kevat.app</a></dd><dt>Licence</dt><dd>MIT, free and open source</dd></dl>
+<p style="margin-top:14px">Keys: 1 to 4 change the view, [ hides the panel, arrows move through the list, Enter goes inside, Backspace goes up, Delete deletes, Ctrl+F finds, Ctrl+A selects everything here, F5 scans again.</p><div class="row"><button class="b go" data-close>Close</button></div></div></div>
+<div class="shade" id="pr"><div class="card" role="dialog" aria-modal="true" aria-labelledby="prt"><button class="x" data-close aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg></button><h2 id="prt"></h2><dl id="prl"></dl><div class="row"><button class="b line" id="prc">Copy path</button><button class="b go" data-close>Close</button></div></div></div>
+<div class="shade" id="tr"><div class="card" role="dialog" aria-modal="true" aria-labelledby="trt"><button class="x" data-close aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg></button><h2 id="trt">Empty the trash?</h2><p id="trm"></p><div class="row"><button class="b" data-close id="trc">Cancel</button><button class="b line bad" id="trg">Empty the trash</button></div></div></div>
+<div class="shade" id="un"><div class="card" role="dialog" aria-modal="true" aria-labelledby="unt"><button class="x" data-close aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg></button><h2 id="unt">Not in this scan</h2><div id="unb"></div><div class="row"><button class="b go" data-close>Close</button></div></div></div>
+<div class="shade" id="gm"><div id="gbox" role="dialog" aria-modal="true" aria-label="The Seeker's Voyage"><canvas id="gcv" tabindex="0" aria-label="The Seeker's Voyage, a side-scrolling boat game. Space leaps, down arrow dives, P pauses."></canvas><p>Space or click to leap, again in the air for a second leap. ↓ or right-click to dive. R restarts, P pauses.</p><button class="b" id="gx">Close game</button></div></div>
+<div id="toast" role="status"></div>
+<div id="ctx" role="menu"></div>
+<script>/*__DK_VOYAGE__*/</script>
+<script>
+'use strict';{
+const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)],esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const TOKEN='__DK_TOKEN__',ADMIN='__DK_ELEVATED__'==='1';
+/* one entry per kind, in the scanner's fixed order */
+const KN=['Video','Pictures','Audio','Documents','Archives','Programs','Code','Data','Other'];
+const PAL={dark:['#1b69b2','#d98605','#917fe2','#027a58','#dd75a3','#61af54','#aa4223','#2aadce','#5b7280'],light:['#385da8','#906900','#8472db','#047552','#c96e8a','#529835','#95352c','#188fb1','#8b9fa9']};
+const AGE={dark:['#f0c36a','#c99a4d','#9b7f56','#6c6a62','#48596a','#31485a'],light:['#8a5a00','#b07d22','#c9a25c','#b9b39a','#a3b5bf','#8aa3b0']};
+const AB=[[7,'This week'],[31,'This month'],[183,'Six months'],[366,'This year'],[1096,'Three years'],[1e9,'Older']];
+const keep={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let theme=keep.get('dk-theme')==='dark'?'dark':'light',K=PAL[theme];
+const fmt=b=>{let u=0;const U=['B','KiB','MiB','GiB','TiB','PiB'];while(b>=1024&&u<5){b/=1024;u++}return(b>=100||!u?b.toFixed(0):b>=10?b.toFixed(1):b.toFixed(2))+' '+U[u]};
+const days=m=>m>0?(Date.now()/1000-m)/86400:0,num=n=>n.toLocaleString('en-US'),many=(n,w)=>num(n)+' '+w+(n===1?'':'s');
+const ago=m=>{if(!(m>0))return'at an unknown time';const d=days(m);if(d<1)return'today';if(d<31){const r=Math.max(1,Math.round(d));return r===1?'yesterday':r+' days ago'}if(d<365){const r=Math.round(d/30.4);return many(r,'month')+' ago'}const y=(d/365).toFixed(1).replace('.0','');return y+(y==='1'?' year ago':' years ago')};
+const pct=(a,b)=>b&&a?100*a/b<.1?'under 0.1%':(100*a/b).toFixed(1)+'%':'0%',kk=s=>s<8?s:8;
+const norm=o=>({i:o.id??o.i,n:o.name??o.n,z:o.size??o.z,k:kk(o.slot??o.s),dir:!!o.dir,f:o.files||0,sd:o.subdirs||0,m:o.mtime??o.m,path:o.path});
+const S={sum:null,zoom:null,sel:null,info:null,multi:new Map(),tab:'folders',view:keep.get('dk-view-2','3d'),kind:null,open:new Set([0]),col:keep.get('dk-colour','k'),h:keep.get('dk-height','a'),q:'',sort:keep.get('dk-sort','size'),whole:keep.get('dk-whole')==='1'};
+if(!['3d','map','rings','grid'].includes(S.view))S.view='3d';if(!['k','a','t'].includes(S.col))S.col='k';if(!['a','s'].includes(S.h))S.h='a';if(!['size','name','items','date'].includes(S.sort))S.sort='size';
+$('#col').value=S.col;$('#hgt').value=S.h;$('#sort').value=S.sort;$('#whole').checked=S.whole;
+
+/* ---------- talking to Diskhoji ---------- */
+let loading=false;
+async function api(u,body){
+ let r;try{r=await fetch(u,body===undefined?{}:{method:'POST',headers:{'X-Diskhoji-Token':TOKEN},body:JSON.stringify(body)})}
+ catch(e){throw Error("Can't reach Diskhoji. Is it still running?")}
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw Object.assign(Error(j.error||'Something went wrong'),{code:r.status});
+ if(j.generation&&S.sum&&!loading&&!/status|summary/.test(u)&&j.generation!==S.sum.generation)throw Object.assign(Error('scan changed'),{code:409});
+ return j}
+function fail(e){
+ if(e.code===409&&/scan changed/.test(e.message)){if(!loading){toast('The scan changed, so this page was refreshed.');load().catch(fail)}return}
+ if(e.code===404&&/no scan/.test(e.message))return showStart();
+ if(e.code===403&&/Token/.test(e.message))return toast('Diskhoji was restarted. Reload this page.');
+ toast(e.message[0].toUpperCase()+e.message.slice(1))}
+const run=f=>(...a)=>Promise.resolve(f(...a)).catch(fail);
+let tt;const toast=(m,stay)=>{$('#toast').textContent=m;$('#toast').classList.add('on');clearTimeout(tt);if(!stay)tt=setTimeout(()=>$('#toast').classList.remove('on'),Math.max(2800,m.length*60))};
+
+/* ---------- the scan ---------- */
+const kids=new Map(),shown=new Map();let found=null,dup=null,keepIx=new Map(),chart=new Map();
+const sortq=()=>`?sort=${S.sort}&dir=${S.sort==='name'?'asc':'desc'}`;
+const PAGE=150;
+async function getNode(id){const o=await api('/api/node/'+id+sortq());if(o.dir)kids.set(id,{list:o.children.map(norm),more:o.more});return o}
+const need=async id=>{if(!kids.has(id))await getNode(id)};
+function asZoom(o){return{...norm(o),anc:o.ancestors,names:o.ancestor_names}}
+const tail=p=>p.replace(/[\\/]+$/,'').split(/[\\/]/).pop()||p,rootName=()=>S.sum.multi?'All disks':tail(S.sum.root);
+async function load(path){
+ loading=true;
+ try{
+  const sum=await api('/api/summary');S.sum=sum;kids.clear();shown.clear();chart.clear();keepIx.clear();found=dup=null;S.sel=S.info=null;S.multi.clear();S.open=new Set([0]);S.kind=null;
+  let id=0;if(path)try{id=(await api('/api/find?path='+encodeURIComponent(path))).id}catch(e){}
+  await need(0);let o=await getNode(id);if(!o.dir)o=await getNode(o.ancestors.at(-1)||0);
+  for(const a of[...o.ancestors,o.id])S.open.add(a);await Promise.all(o.ancestors.map(need));
+  S.zoom=asZoom(o)
+ }finally{loading=false}
+ hideStart();shutPop();resetCam();refresh();if(S.q)search();later()}
+/* slower answers fill themselves in */
+function later(){const g=S.sum.generation;
+ api('/api/insights').then(f=>{if(S.sum.generation===g){found={clean:f.clean.map(c=>({...c,items:c.items.map(norm)})),bytes:f.clean_bytes,old:f.old.map(norm),oldBytes:f.old_bytes,oldCount:f.old_count};side()}}).catch(()=>{});
+ dupes().catch(()=>{})}
+/* same scan, but something was deleted from it */
+async function reread(){
+ S.sum=await api('/api/summary');kids.clear();chart.clear();S.sel=S.info=null;S.multi.clear();
+ const up=[S.zoom.i,...S.zoom.anc.slice().reverse()];let o;for(const id of up){try{o=await getNode(id);break}catch(e){if(e.code!==404)throw e}}
+ S.zoom=asZoom(o);
+ await Promise.all([...S.open].map(id=>need(id).catch(()=>S.open.delete(id))));
+ refresh();if(S.q)await search();later()}
+
+/* ---------- lists ---------- */
+const ic=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC={folders:'<path d="M3.5 18V6.500A1.500 1.500 0 0 1 5 5h4l2 2.500h8A1.500 1.500 0 0 1 20.500 9v9a1.500 1.500 0 0 1-1.500 1.500H5A1.500 1.500 0 0 1 3.500 18z"/>',types:'<circle cx="7.500" cy="7.500" r="3.500"/><rect x="14" y="4" width="6.500" height="7" rx="1"/><path d="M7.500 14l4 6.500h-8zM14 14h6.500v6.500H14z"/>',large:'<path d="M4 20V4M4 6h16M4 12h11M4 18h6"/>',old:'<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>',dup:'<rect x="4" y="4" width="11" height="11" rx="1.500"/><path d="M19 9v9.500a1 1 0 0 1-1 1H9"/>',clean:'<path d="M14 3l-3 8M6 11h11l2 9H4zM9 20v-4M14 20v-4"/>',fold:'<path d="M12 6l-6 6 6 6M19 6l-6 6 6 6"/>'};
+const TABS=[['folders','Folders',()=>many(S.sum.files,'file')],['types','File types',()=>many(S.sum.kinds.filter(k=>k[0]).length,'kind')],['large','Largest files',()=>S.sum.largest[0]?fmt(S.sum.largest[0].size)+' at the top':'None'],['old','Old and large',()=>found?found.oldCount?fmt(found.oldBytes):'None found':'Looking'],['dup','Duplicates',()=>!dup||dup.stage==='idle'?'Not checked yet':dup.stage!=='done'?'Checking':dup.count?fmt(dup.wasted)+' to reclaim':'None found'],['clean','Clean up',()=>found?found.clean.length?fmt(found.bytes)+' to reclaim':'Nothing found':'Looking']];
+const shutSide=()=>$('#work').classList.contains('shut');
+function fold(v){$('#work').classList.toggle('shut',v);keep.set('dk-side',v?'shut':'open');shutPop();side()}
+let seen=new Map();
+const picked=i=>S.sel?.i===i||S.multi.has(i);
+const row=(n,o={})=>{seen.set(n.i,n);return`<div class="r${o.tw!=null?' tree':''}${picked(n.i)?' sel':''}" data-i="${n.i}" tabindex="0" style="${o.pad?`padding-left:${o.pad}px`:''}">${o.tw??''}<u style="background:${K[n.k]}"></u><span class="t">${esc(n.n)}${o.tag??''}</span><span class="s">${fmt(n.z)}</span>${o.sub?`<small title="${esc(n.path||o.sub)}">${esc(o.sub)}</small>`:''}${o.w?`<span class="w" style="width:${o.w}%;background:${K[n.k]}"></span>`:''}</div>`};
+const folderOf=p=>{const c=p.slice(0,Math.max(p.lastIndexOf('/'),p.lastIndexOf('\\')));return c||p.slice(0,1)};
+/* paths start at the scanned folder's name; the full one is in the tooltip */
+const rel=p=>{const r=S.sum.root;return S.sum.multi||r.length<2||!p.startsWith(r)?p:tail(r)+p.slice(r.replace(/[\\/]+$/,'').length)};
+const say=t=>`<p class="say">${t}</p>`;
+let hits=null;
+function treeRows(id,z,d){
+ const k=kids.get(id);if(!k)return`<div class="r"><span></span><span class="t" style="color:var(--ink3);padding-left:${d*17+20}px">Loading</span></div>`;
+ const lim=shown.get(id)||PAGE,l=k.list.slice(0,lim),left=k.list.length-l.length;
+ return l.map(c=>row(c,{pad:4+d*17,w:z?100*c.z/z:0,tw:`<button class="tw" data-x="${c.i}" ${c.dir?`aria-label="${S.open.has(c.i)?'Close':'Open'} ${esc(c.n)}"`:'tabindex="-1" aria-hidden="true"'}>${c.dir?(S.open.has(c.i)?'▾':'▸'):''}</button>`})+(c.dir&&S.open.has(c.i)?treeRows(c.i,c.z,d+1):'')).join('')
+  +(left?`<button class="more" data-more="${id}" style="padding-left:${27+d*17}px">Show ${num(Math.min(left,500))} more of ${num(left+k.more)}</button>`:k.more?`<div class="more" style="padding-left:${27+d*17}px">And ${num(k.more)} smaller. Search finds them.</div>`:'')}
+function side(){
+ if(!S.sum)return;const sh=shutSide(),focus=$('#list').contains(document.activeElement);
+ $('#rail').innerHTML=`<button class="fold" data-fold aria-expanded="${!sh}" title="${sh?'Show':'Hide'} the side panel ( [ )" aria-label="${sh?'Show':'Hide'} the side panel">${ic(IC.fold)}<span>Hide panel</span></button>`+TABS.map(([k,l,f])=>`<button role="tab" data-t="${k}" aria-selected="${S.tab===k&&!S.q}" title="${l}, ${f()}" aria-label="${l}, ${f()}">${ic(IC[k])}<span>${l}<small>${f()}</small></span></button>`).join('');
+ let t='',s='',h='';seen=new Map();$('#sort').hidden=!!S.q||S.tab!=='folders';
+ if(S.q){t=!hits?'Searching':hits.length>=500?'500 or more found':num(hits.length)+' found';s=`Names matching “${S.q}”, largest first`;h=(hits||[]).map(n=>row(n,{sub:rel(folderOf(n.path))})).join('')}
+ else if(S.tab==='folders'){t='Folders';s='Double-click a folder to open it in the chart';h=treeRows(0,S.sum.bytes,0)||say('This folder is empty.')}
+ else if(S.tab==='types'){t='File types';s='Click a kind to spotlight it and see its file types';
+  h=S.sum.kinds.map(([z,f],i)=>[z,i,f]).filter(a=>a[0]).sort((a,b)=>b[0]-a[0]).map(([z,i,f])=>`<div class="r${S.kind===i?' sel':''}" data-k="${i}" tabindex="0" style="padding-block:9px"><u style="background:${K[i]}"></u><span class="t">${KN[i]}</span><span class="s">${fmt(z)}</span><small>${many(f,'file')}, ${pct(z,S.sum.bytes)} of this scan</small><span class="w" style="width:${100*z/S.sum.bytes}%;background:${K[i]}"></span></div>`+(S.kind===i?S.sum.exts.filter(e=>kk(e.slot)===i).slice(0,60).map(e=>`<div class="r ext"><span class="t">${e.ext?'.'+esc(e.ext):'No extension'}</span><span class="s">${fmt(e.bytes)}</span><small>${many(e.files,'file')}${e.desc&&e.ext?', '+esc(e.desc):''}</small></div>`).join(''):'')).join('')||say('No files here.')}
+ else if(S.tab==='large'){t='Largest files';s=`The ${num(S.sum.largest.length)} biggest files in this scan`;h=S.sum.largest.map(norm).map(n=>row(n,{sub:rel(folderOf(n.path))})).join('')||say('No files here.')}
+ else if(S.tab==='old'){t='Old and large';s='Big files nobody has changed for a year or more';h=!found?say('Looking through the scan.'):found.old.map(n=>row(n,{sub:`Changed ${ago(n.m)}, in ${rel(folderOf(n.path))}`})).join('')+(found.oldCount>found.old.length?say(`And ${num(found.oldCount-found.old.length)} smaller ones.`):'')||say('Nothing over 50 MiB has been left alone that long.')}
+ else if(S.tab==='dup'){t='Duplicates';s='Matched by reading the whole file, not by name';h=dupList()}
+ else{t='Clean up';s='Things you can probably do without. Nothing is deleted until you confirm.';h=!found?say('Looking through the scan.'):found.clean.map((g,x)=>`<div class="g"><header><h3>${esc(g.title)}</h3><b>${fmt(g.bytes)}</b><p>${esc(g.note)}</p></header>${g.items.slice(0,shown.get(g.key)||6).map(n=>row(n,{sub:rel(folderOf(n.path))})).join('')}${g.items.length>(shown.get(g.key)||6)?`<button class="more" data-moreg="${g.key}">Show all ${num(g.items.length)}</button>`:''}${g.safety==='trash'?'<button class="b line bad" data-m="trash">Empty the trash…</button>':`<button class="b line bad" data-clean="${x}">Delete ${g.items.length===1?'this':g.count>g.items.length?`the ${g.items.length} largest`:`these ${g.items.length}`}…</button>`}</div>`).join('')||say('Nothing obvious to clean up here.')}
+ $('#ttl').textContent=t;$('#sub').textContent=s;const y=$('#list').scrollTop,key=S.tab+S.q;$('#list').innerHTML=h;$('#list').scrollTop=side.k===key?y:0;side.k=key;
+ if(focus)($('#list .r.sel')||$('#list .r'))?.focus({preventScroll:true})}
+function dupList(){
+ if(!dup||dup.stage==='idle')return say('Diskhoji can compare every file over 1 MiB and list the ones that are exactly the same. On a full disk this takes a few minutes, and you can carry on meanwhile.')+'<button class="b go" data-dup="start" style="margin:0 9px">Look for duplicates</button>';
+ if(dup.stage!=='done')return say(dup.stage==='sizes'?'Finding files of the same size.':`Reading files to compare them, ${fmt(dup.done)} of ${fmt(dup.total)}.`)+`<div class="meter"><i style="width:${dup.total?Math.min(100,100*dup.done/dup.total):0}%"></i></div><button class="b line" data-dup="cancel" style="margin:0 9px">Stop looking</button>`;
+ const un=dup.unread?say(many(dup.unread,'file')+" couldn't be read, so "+(dup.unread===1?"it wasn't":"they weren't")+' compared.'):'';
+ return un+(dup.groups.map((g,x)=>{const kx=Math.min(keepIx.get(g.files[0].i)||0,g.files.length-1),n=g.files.length-1;return`<div class="g"><header><h3>${g.files.length} identical files</h3><b>${fmt(g.size*n)}</b><p>One copy is enough. ${kx?'The one you picked':'The oldest'} is kept.</p></header>${g.files.map((f,i)=>row(f,{sub:rel(folderOf(f.path)),tag:i===kx?' <span class="keep">keep</span>':` <button class="keep" style="opacity:.75;font-weight:500;text-decoration:underline" data-keep="${x},${i}">keep this one</button>`})).join('')}<button class="b line bad" data-extra="${x}">Delete the extra ${n===1?'copy':n+' copies'}…</button></div>`}).join('')||say('No duplicates over 1 MiB. Every large file here is one of a kind.'))
+  +(dup.count>dup.groups.length?say(`And ${num(dup.count-dup.groups.length)} smaller groups. They show up here as you clear these.`):'')+'<button class="b" data-dup="start" style="margin:0 5px">Look again</button>'}
+let dt;async function dupes(){clearTimeout(dt);const d=await api('/api/dupes');d.groups=d.groups.map(g=>({size:g.size,files:g.files.map(norm)}));const was=dup?.stage;dup=d;if(S.tab==='dup'||was!==d.stage)side();if(d.stage==='sizes'||d.stage==='reading')dt=setTimeout(()=>dupes().catch(()=>{}),500)}
+let sq=0;async function search(){const my=++sq,q=S.q;if(!q){hits=null;return side()}const r=await api('/api/search?limit=500&q='+encodeURIComponent(q));if(my!==sq)return;hits=r.hits.map(norm);side()}
+function head(){
+ const m=S.sum,z=S.zoom,c=z.anc.map((id,i)=>[id,id?z.names[i]:rootName()]);c.push([z.i,z.i?z.n:rootName()]);
+ $('#crumbs').innerHTML=c.length<2?'':c.map(([i,n])=>`<button data-i="${i}">${esc(n)}</button>`).join('<i>/</i>');$('#crumbs').scrollLeft=1e6;
+ const other=Math.max(0,m.disk_used-m.bytes),rest=m.disk_total&&m.bytes*8>=m.disk_used+m.disk_free,away=m.multi||m.is_volume?'Not measured':'Outside this scan',nd=m.other_disks.length;
+ $('#sum').innerHTML=`<b>${fmt(m.bytes)}</b><span>in ${esc(m.multi?'all disks':m.root)}, ${many(m.files,'file')}${m.skipped?`, ${num(m.skipped)} left out`:''}</span>${m.errors?`<button class="warn" data-un>${many(m.errors,'item')} couldn't be read</button>`:''}${nd?`<button class="warn" data-un>${many(nd,'other disk')} not included</button>`:''}${m.disk_total?`<span class="free">${fmt(m.disk_free)} free of ${fmt(m.disk_total)}</span>`:''}`;
+ const o=m.kinds.map(([v],i)=>[v,i]).filter(a=>a[0]),G=1024**2;
+ $('#bar').innerHTML=o.map(([v,i])=>`<button data-k="${i}" class="${S.kind!==null&&S.kind!==i?'dim':''}" style="flex:${v/G} 0 0;background:${K[i]}" title="${KN[i]}, ${fmt(v)}" aria-label="${KN[i]}, ${fmt(v)}"></button>`).join('')+(rest?`<button class="o" tabindex="-1" style="flex:${other/G} 0 0;cursor:default" title="${away}, ${fmt(other)}" aria-label="${away}, ${fmt(other)}"></button><button class="f" tabindex="-1" style="flex:${m.disk_free/G} 0 0;cursor:default" title="Free, ${fmt(m.disk_free)}" aria-label="Free, ${fmt(m.disk_free)}"></button>`:'');
+ $('#key').innerHTML=o.map(([v,i])=>`<button data-k="${i}" class="${S.kind===i?'on':S.kind!==null?'dim':''}"><u style="background:${K[i]}"></u>${KN[i]} <em>${fmt(v)}</em></button>`).join('')+(rest?`<button tabindex="-1" style="cursor:default"><u style="background:var(--line)"></u>${away} <em>${fmt(other)}</em></button>`:'')}
+const popOpen=()=>$('#pop').style.display==='block';
+function pick(){const n=S.sel,l=[...S.multi.values()],mu=l.length>1;
+ $('#info').innerHTML=mu?`<b>${num(l.length)} items selected</b> <span>&nbsp;${fmt(l.reduce((a,b)=>a+b.z,0))}</span>`:n?`<b>${esc(n.n)}</b> <span>&nbsp;${fmt(n.z)}${n.dir?', '+many(n.f,'file'):''}, changed ${ago(n.m)}${n.path?', in '+esc(folderOf(n.path)):''}</span>`:'<span>Click anything to select it, double-click a folder to go inside.</span>';
+ $('#bo').style.display=$('#bs').style.display=n&&!mu&&!popOpen()?'':'none';$('#bd').style.display=mu||n&&!n.prot&&n.i&&!popOpen()?'':'none'}
+
+/* ---------- chart ---------- */
+const cv=$('#cv'),g=cv.getContext('2d');let W=0,H=0,B=[],Bkey='',PW=1,PH=1,hov=null,near=-1,t=S.view==='3d'?1:0,yaw=.7,pit=.47,zm=1,px=0,py=0,anim=0,cells=[],big=null;
+const resetCam=()=>{yaw=.7;pit=.47;zm=1;px=py=0};
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,f)=>a.map((v,i)=>v+(b[i]-v)*f),css=a=>`rgb(${a.map(Math.round)})`;
+const memo={};const tone=(h,f)=>memo[h+f]??=css(mix(rgb(h),f>0?[255,255,255]:[0,8,14],Math.abs(f)));
+let rank=new Map();const reRank=()=>{rank=new Map((kids.get(S.zoom.i)?.list||[]).slice().sort((a,b)=>b.z-a.z).slice(0,8).map((c,i)=>[c.i,i]))};
+const flat=(d,l)=>theme==='dark'?d:l;
+const colr=b=>b.d===2?flat('#3a505d','#b4c4cb'):b.d===3?flat('#15303d','#f3f8fa'):b.d===4?flat('#3b4a56','#a9b7bf'):S.col==='a'?AGE[theme][AB.findIndex(x=>days(b.n.m)<x[0])]:S.col==='t'?K[rank.get(b.t)??8]:K[b.n.k];
+/* every chart's figures come from the scanner; keep a few so going back is instant */
+function data(key,url,then){const c=chart.get(key);if(c&&c!==1)return c;if(!c){chart.set(key,1);if(chart.size>24)for(const[k,v]of chart){if(v!==1){chart.delete(k);break}}
+ const g0=S.sum.generation;api(url).then(r=>{if(g0!==S.sum?.generation)return;chart.set(key,r);then?.();paint()}).catch(e=>{chart.delete(key);if(e.code!==404)fail(e)})}return null}
+const isVol=()=>S.sum.multi?S.sum.volumes.some(v=>v.node===S.zoom.i&&S.zoom.i):S.sum.is_volume&&S.zoom.i===0;
+let ask0=[0,0];
+function city(q){const w=ask0[0],h=ask0[1],wh=S.whole&&isVol()?1:0;return data(`c${S.zoom.i}|${q}|${S.h}|${wh}|${w}x${h}`,`/api/city?id=${S.zoom.i}&near=${q}&age=${S.h==='a'?1:0}&free=${wh}&unknown=${wh}&w=${w}&h=${h}`,()=>{near=-1})}
+function lay(q){
+ const r=city(q),k=`${S.zoom.i}|${S.h}|${S.whole}`;if(!r){if(Bkey!==k){B=[];Bkey=k}return}
+ near=q;Bkey=k;let a=0,b=0;for(const c of r.blocks)if(!c.p){a=Math.max(a,2*Math.abs(c.x),2*(c.x+c.w));b=Math.max(b,2*Math.abs(c.y),2*(c.y+c.h))}
+ const sc=Math.min(W/(a||1),H/(b||1));PW=a*sc;PH=b*sc;const up=S.h==='a'?1.5:1;
+ B=r.blocks.map(c=>({n:{i:c.i,n:c.n,z:c.z,k:kk(c.s),dir:c.d===5||c.d===1,m:c.m},r:[c.x*sc,c.y*sc,c.w*sc,c.h*sc],b:c.b*sc,e:c.e*sc*(c.d<2?up:1),d:c.d,p:c.p,t:c.t}));hov=null}
+let P;function cam(){const y=yaw*t,ph=Math.PI/2-(Math.PI/2-pit)*t,s=Math.sin(y),c=Math.cos(y),sp=Math.sin(ph),cp=Math.cos(ph),q=(s>=0?1:0)|(c>=0?2:0);if(q!==near)lay(q);const rw=PW*Math.abs(c)+PH*Math.abs(s),rh=(PW*Math.abs(s)+PH*Math.abs(c))*sp+330*cp,k=(1+(Math.min(W/rw,H/rh)*.97-1)*t)*(1+(zm-1)*t);const ox=W/2+px*t,oy=H/2+(140*cp*k+py)*t;P=(x,y,z)=>[ox+(x*c-y*s)*k,oy+((x*s+y*c)*sp-z*t*cp)*k];P.sx=s>0;P.sy=c>0}
+const poly=(p,f)=>{g.beginPath();g.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)g.lineTo(p[i][0],p[i][1]);g.closePath();if(f){g.fillStyle=f;g.fill()}};
+const faces=b=>{const[x,y,w,h]=b.r,X=P.sx?x+w:x,Y=P.sy?y+h:y,z0=b.b,z1=b.b+b.e;return{top:[P(x,y,z1),P(x+w,y,z1),P(x+w,y+h,z1),P(x,y+h,z1)],a:[P(X,y,z0),P(X,y+h,z0),P(X,y+h,z1),P(X,y,z1)],b:[P(x,Y,z0),P(x+w,Y,z0),P(x+w,Y,z1),P(x,Y,z1)]}};
+const cv1=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function label(txt,x,y,o={}){g.font=`${o.w||600} ${o.s||14}px Mukta,sans-serif`;let s=txt;if(o.max&&g.measureText(s).width>o.max){while(s.length>2&&g.measureText(s+'…').width>o.max)s=s.slice(0,-1);s+='…'}g.fillStyle=o.c||cv1('--ink');g.textAlign=o.a||'left';g.textBaseline='middle';g.fillText(s,x,y)}
+function draw(){
+ const r=cv.getBoundingClientRect(),dp=devicePixelRatio||1;if(!r.width||!S.zoom)return;
+ if(r.width!==W||r.height!==H||cv.width!==Math.round(r.width*dp)){W=r.width;H=r.height;cv.width=Math.round(W*dp);cv.height=Math.round(H*dp);near=-1;const n=[Math.round(W),Math.round(H)];if(!ask0[0])ask0=n;else{clearTimeout(draw.t);draw.t=setTimeout(()=>{if(Math.abs(n[0]/n[1]-ask0[0]/ask0[1])>.03){ask0=n;near=-1;paint()}},220)}}
+ g.setTransform(dp,0,0,dp,0,0);g.fillStyle=cv1('--well');g.fillRect(0,0,W,H);const ink=cv1('--ink'),gold=cv1('--gold');let wait=false;
+ const off=k=>S.kind!==null&&S.kind!==k,hot=i=>picked(i);
+ 
+ if(S.view==='map'||S.view==='3d'){cam();wait=!B.length;
+  for(const b of B){const f=faces(b);
+   if(b.d===5){if(!b.p){if(t>.02){poly(f.a,tone('#1a3340',flat(-.35,.35)));poly(f.b,tone('#1a3340',flat(-.15,.5)));poly(f.top,flat('#0f2430','#d3e0e6'))}continue}const c=theme==='dark'?tone('#1d3a49',.02+Math.min(12,b.p)*.05):tone('#c3d3da',Math.min(.9,.15*b.p));if(t>.02){poly(f.a,tone('#1a3340',flat(-.35,.35)));poly(f.b,tone('#1a3340',flat(-.15,.5)))}poly(f.top,c);if(hot(b.n.i)){g.strokeStyle=gold;g.lineWidth=2.5;g.stroke()}continue}
+   const c=colr(b);g.globalAlpha=off(b.d>1?-1:b.n.k)?.13:1;if(t>.02){poly(f.a,tone(c,-.42));poly(f.b,tone(c,-.24))}
+   if(b.r[2]>9&&b.r[3]>9&&g.globalAlpha===1&&b.d<2){const G2=g.createLinearGradient(...f.top[0],...f.top[2]);G2.addColorStop(0,tone(c,.17));G2.addColorStop(1,tone(c,-.1));poly(f.top,G2)}else poly(f.top,tone(c,.05));g.globalAlpha=1;
+   if(hov===b||hot(b.n.i)&&b.d<2){poly(f.top);g.strokeStyle=hot(b.n.i)?gold:ink;g.lineWidth=hot(b.n.i)?2.5:1.5;g.stroke()}}
+  if(t<.5){g.globalAlpha=1-2*t;
+   for(const b of B)if((b.d===0||b.d===1)&&b.r[2]>96&&b.r[3]>40||b.d>2&&b.d<5&&b.r[2]>90&&b.r[3]>30){const[x,y]=P(b.r[0],b.r[1]+b.r[3],0);label(b.n.n+(b.d>2?', '+fmt(b.n.z):''),x+8,y-13,{max:b.r[2]-16,s:13.5,c:b.d>2?ink:'#fff'})}
+   for(const b of B)if(b.d===5&&b.p===1&&b.r[2]>64&&b.r[3]>46){const[x,y0]=P(b.r[0],b.r[1],0),y=(y0+P(b.r[0],b.r[1]+23,0)[1])/2+1,sz=fmt(b.n.z);g.font='500 13px Mukta,sans-serif';const sw=g.measureText(sz).width,wide=b.r[2]>sw+90;label(b.n.n,x+8,y,{max:b.r[2]-(wide?sw+26:14),w:700});if(wide)label(sz,x+b.r[2]-8,y,{a:'right',s:13,w:500,c:cv1('--ink2')})}g.globalAlpha=1}
+  const plate=(x,y,w,h)=>{g.beginPath();g.roundRect(x,y,w,h,7);g.fillStyle=cv1('--raised');g.fill()};
+  if(t>.5){g.globalAlpha=2*t-1;const put=[];for(const b of B.filter(b=>b.d===5&&b.p===1).sort((a,c)=>c.n.z-a.n.z).slice(0,9)){let hi=b.b,cx=b.r[0]+b.r[2]/2,cy=b.r[1]+b.r[3]/2;for(const q of B)if(q.d<2&&q.r[0]<=cx+22&&q.r[0]+q.r[2]>=cx-22&&q.r[1]<=cy+22&&q.r[1]+q.r[3]>=cy-22)hi=Math.max(hi,q.b+q.e);const p0=P(cx,cy,hi),p1=[p0[0],p0[1]-26],sz=fmt(b.n.z);let tx=b.n.n;if(tx.length>26)tx=tx.slice(0,25)+'…';g.font='700 14px Mukta,sans-serif';const w1=g.measureText(tx).width;g.font='500 13px Mukta,sans-serif';const w=w1+g.measureText(sz).width+26,x=Math.max(4,Math.min(W-w-4,p1[0]-w/2)),y=Math.max(4,p1[1]-13);if(p0[0]<0||p0[0]>W||p0[1]<0||p0[1]>H||put.some(q=>x<q[0]+q[2]+4&&x+w+4>q[0]&&y<q[1]+30&&y+30>q[1]))continue;put.push([x,y,w]);g.strokeStyle=cv1('--ink2');g.lineWidth=1;g.beginPath();g.moveTo(...p0);g.lineTo(p0[0],y+25);g.stroke();plate(x,y,w,26);label(tx,x+9,y+14,{w:700});label(sz,x+w-9,y+14,{a:'right',s:13,w:500,c:cv1('--ink2')})}g.globalAlpha=1}
+ }else if(S.view==='rings'){const r=data('r'+S.zoom.i,'/api/rings?id='+S.zoom.i);wait=!r;const cx=W/2,cy=H/2,R0=Math.min(W,H)/2-14,ho=R0*.27,th=(R0-ho)/4;
+  cells=(r?.arcs||[]).map(c=>({n:norm(c),r0:ho+c.p*th,r1:ho+(c.p+1)*th-2,a0:(c.a-.25)*2*Math.PI,a1:(c.b-.25)*2*Math.PI,d:c.dir?1:0,p:c.p,t:c.t}));if(hov)hov=cells.find(c=>c.n.i===hov.n.i)||null;
+  for(const c of cells){g.beginPath();const gp=Math.min(.004,(c.a1-c.a0)*.1);g.arc(cx,cy,c.r1,c.a0+gp,c.a1-gp);g.arc(cx,cy,c.r0,c.a1-gp,c.a0+gp,true);g.closePath();g.globalAlpha=off(c.n.k)?.13:1;g.fillStyle=tone(colr(c),(c.d?-.22:.05)+c.p*.05);g.fill();g.globalAlpha=1;if(hot(c.n.i)||hov===c){g.strokeStyle=hot(c.n.i)?gold:ink;g.lineWidth=2.5;g.stroke()}}
+  for(const c of cells){const m=(c.a0+c.a1)/2,rr=(c.r0+c.r1)/2;if((c.a1-c.a0)*rr>66&&th>42)label(c.n.n,cx+Math.cos(m)*rr,cy+Math.sin(m)*rr,{a:'center',c:'#fff',s:13.5,max:Math.min(th-8,(c.a1-c.a0)*rr)})}
+  label(S.zoom.i?S.zoom.n:rootName(),cx,cy-11,{a:'center',s:18,w:700,max:ho*1.7});label(fmt(S.zoom.z),cx,cy+13,{a:'center',s:15,w:500,c:cv1('--ink2')})
+ }else{big=data('g'+S.zoom.i,'/api/files?id='+S.zoom.i);wait=!big;cells=[];const l=big?.files||[];let c=46;while(c>7&&Math.ceil(l.length/Math.floor((W-28)/c))*c>H-28)c--;const w=Math.max(1,Math.floor((W-28)/c)),rows=Math.max(1,Math.floor((H-28)/c)),mx=Math.log(l[0]?.z||1),mn=Math.log(l.at(-1)?.z||1);
+  l.slice(0,w*rows).forEach((f,i)=>{const b={n:norm(f),x:14+i%w*c,y:14+Math.floor(i/w)*c,w:c-3,d:0,t:f.t};cells.push(b);if(hov?.n.i===f.i)hov=b;const q=mx>mn?(Math.log(f.z||1)-mn)/(mx-mn):1;g.globalAlpha=off(b.n.k)?.1:.22+.78*q;g.fillStyle=colr(b);g.beginPath();g.roundRect(b.x,b.y,b.w,b.w,Math.min(5,c*.18));g.fill();g.globalAlpha=1;if(hot(f.i)||hov===b){g.strokeStyle=hot(f.i)?gold:ink;g.lineWidth=2;g.stroke()}});if(big&&big.said!==1){big.said=1;note()}}
+ const l0=kids.get(S.zoom.i)?.list,none=!S.zoom.z||l0&&!l0.length;$('#load').classList.toggle('on',none||wait);$('#load').textContent=none?l0?.length?'Nothing in here takes up space.':'This folder is empty.':wait?'Drawing':''}
+const inP=(p,x,y)=>{let c=0;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>y)!==(p[j][1]>y)&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c};
+function hit(x,y){if(S.view==='rings'){const dx=x-W/2,dy=y-H/2,r=Math.hypot(dx,dy);let a=Math.atan2(dy,dx);if(a<-Math.PI/2)a+=2*Math.PI;return cells.find(c=>r>=c.r0&&r<c.r1&&a>=c.a0&&a<c.a1)}if(S.view==='grid')return cells.find(c=>x>=c.x&&x<c.x+c.w&&y>=c.y&&y<c.y+c.w);if(!P)return;for(let i=B.length;i--;){const b=B[i];if(b.d===5&&!b.p)continue;const f=faces(b);if(inP(f.top,x,y)||t>.02&&(inP(f.a,x,y)||inP(f.b,x,y)))return b}}
+const X='<button class="x" data-close aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg></button>';
+const shutPop=()=>{$('#pop').style.display='none';pick()};
+function pop(x,y){const n=S.sel,o=$('#pop'),b=(k,l,c)=>`<button class="b ${c}" data-p="${k}">${l}</button>`;if(!n?.full)return;
+ o.innerHTML=`${X}<h3>${esc(n.i?n.n:rootName())}</h3><p>${esc(n.path)}</p><div class="big">${fmt(n.z)}<span>${pct(n.z,S.sum.bytes)} of this scan</span></div><dl><dt>${n.dir?'Mostly':'Kind'}</dt><dd>${KN[n.k]}</dd>${n.dir?`<dt>Contains</dt><dd>${many(n.f,'file')}</dd>`:''}<dt>Changed</dt><dd>${ago(n.m)}</dd></dl>${n.top.length?`<div class="in">${n.top.map(c=>row(c)).join('')}</div>`:''}<div class="row">${n.dir?b('in','Go inside','go'):b('open','Open','go')}${b('show','Show in folder','line')}${n.prot?'':b('del','Delete…','line bad')}</div>`;
+ o.style.display='block';$('#tip').style.display='none';let l=x,rt=x;const bl=S.view==='3d'||S.view==='map'?B.find(q=>q.n.i===n.i&&q.d!==2):0;if(bl){const f=faces(bl),xs=[...f.top,...f.a,...f.b].map(a=>a[0]);l=Math.min(...xs);rt=Math.max(...xs)}
+ const w=o.offsetWidth;o.style.left=Math.max(8,rt+16+w<W-8?rt+16:l-16-w>8?l-16-w:x<W/2?W-w-8:8)+'px';pick();o.style.top=Math.max(8,Math.min(y-40,H-o.offsetHeight-8))+'px'}
+$('#pop').onclick=run(async e=>{const k=e.target.dataset.p,r=e.target.closest('.r[data-i]'),n=S.sel;if(r){const o=$('#pop'),x=o.offsetLeft-18,y=o.offsetTop+40;if(await select(+r.dataset.i))pop(x,y);return}if(k)await act(k,n)});
+let q=0;const paint=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;draw()})};
+function tilt(to){const still=matchMedia('(prefers-reduced-motion:reduce)').matches;cancelAnimationFrame(anim);if(still){t=to;paint();return}const f=t,s=performance.now();const go=n=>{const k=Math.max(0,Math.min(1,(n-s)/750)),e=k<.5?4*k**3:1-((-2*k+2)**3)/2;t=f+(to-f)*e;draw();if(k<1)anim=requestAnimationFrame(go)};anim=requestAnimationFrame(go)}
+const VW=[['3d','3D'],['map','Map'],['rings','Rings'],['grid','Grid']];
+function note(){const v=S.view;$('#note').innerHTML=S.col==='a'?AB.map((a,i)=>`<i style="background:${AGE[theme][i]}"></i>${a[1]}`).join(' '):S.col==='t'?'One colour for each folder at this level.':v==='grid'&&big?.total>big?.files.length?`The ${num(cells.length)} biggest of ${num(big.total)} files, stronger is bigger.`:{map:'Area is size. Same colours as the bar above.','3d':S.h==='a'?'Taller is older. Drag to turn, scroll to zoom.':'Taller is bigger. Drag to turn, scroll to zoom.',rings:'Each ring is one folder deeper.',grid:'One square per file, stronger is bigger.'}[v]}
+function view(v,first){S.view=v;keep.set('dk-view-2',v);shutPop();$('#views').innerHTML=VW.map(([k,l])=>`<button data-v="${k}" aria-pressed="${k===v}">${l}</button>`).join('');$('#hl').style.display=$('#reset').style.display=v==='3d'?'':'none';hov=null;$('#tip').style.display='none';tools();if(first){t=v==='3d'?1:0;paint()}else if(v==='3d')tilt(1);else if(v==='map'&&t>0)tilt(0);else{cancelAnimationFrame(anim);t=0;near=-1;paint()}}
+function tools(){$('#wl').hidden=!(S.zoom&&isVol()&&(S.view==='3d'||S.view==='map'));note()}
+function refresh(){reRank();near=-1;hov=null;$('#tip').style.display='none';head();side();pick();tools();paint()}
+
+/* ---------- moving about and selecting ---------- */
+let mv1=0;
+async function zoom(id){shutPop();const my=++mv1;let o=await getNode(id);if(!o.dir)o=await getNode(o.ancestors.at(-1)||0);if(my!==mv1)return;for(const a of[...o.ancestors,o.id])S.open.add(a);await Promise.all(o.ancestors.map(need));if(my!==mv1)return;S.zoom=asZoom(o);resetCam();refresh()}
+function clearSel(){S.sel=S.info=null;S.multi.clear();++mv2;side();pick();paint()}
+let mv2=0;
+/* resolves true once the item's details are in */
+async function select(id,o={}){
+ const my=++mv2;const n=seen.get(id);if(n){S.sel=n;S.multi=new Map([[id,n]]);if(o.quick)pick()}
+ const r=await getInfo(id);if(my!==mv2)return false;S.sel=r;S.multi=new Map([[id,r]]);
+ for(const a of r.anc)S.open.add(a);
+ if(S.tab==='folders'&&!S.q){await Promise.all(r.anc.map(need));if(my!==mv2)return false;const p=r.anc.at(-1);if(p!==undefined){const ix=kids.get(p)?.list.findIndex(c=>c.i===id);if(ix>=(shown.get(p)||PAGE))shown.set(p,ix+20)}}
+ side();pick();paint();$('#list .sel')?.scrollIntoView({block:'nearest'});return true}
+async function getInfo(id){const o=await getNode(id);return{...norm(o),full:1,prot:o.protected,anc:o.ancestors,par:o.parent_size,top:o.children.slice().sort((a,b)=>b.size-a.size).slice(0,3).map(norm)}}
+function toggle(n){if(S.multi.has(n.i)){S.multi.delete(n.i);if(S.sel?.i===n.i)S.sel=[...S.multi.values()].at(-1)||null}else{S.multi.set(n.i,n);S.sel=n}++mv2;shutPop();side();pick();paint()}
+const kind=k=>{S.kind=S.kind===k?null:k;head();side();paint()};
+async function copy(text,what){try{await navigator.clipboard.writeText(text)}catch(e){const a=document.createElement('textarea');a.value=text;a.style.position='fixed';a.style.opacity=0;document.body.append(a);a.select();document.execCommand('copy');a.remove()}toast(what)}
+const who=n=>({id:n.i,generation:S.sum.generation});
+async function act(k,n){
+ closeCtx();
+ if(k==='in'){shutPop();return zoom(n.i)}
+ if(k==='open'){await api('/api/open',who(n));return toast(`Opening ${n.n}`)}
+ if(k==='show')return api('/api/reveal',who(n));
+ if(k==='term')return api('/api/terminal',who(n));
+ if(k==='csv'){const a=document.createElement('a');a.href=`/api/export?id=${n.i}`;a.download='';a.click();return toast('Saving the list as a CSV file')}
+ if(k==='copy'){const l=S.multi.size>1&&S.multi.has(n.i)?[...S.multi.keys()]:[n.i];const p=await Promise.all(l.map(async i=>(await api('/api/node/'+i)).path));return copy(p.join('\n'),p.length>1?`${p.length} paths copied`:'Path copied')}
+ if(k==='props')return props(n.i);
+ if(k==='again'){const back=(await api('/api/node/'+S.zoom.i)).path;shutPop();if(!n.i)return again();const p=(await api('/api/node/'+n.i)).path;await api('/api/rescan',who(n));showScan(p);return poll(back)}
+ if(k==='del'){shutPop();return ask(S.multi.size>1&&S.multi.has(n.i)?[...S.multi.values()]:[n])}}
+async function props(id){const n=await getInfo(id);$('#prt').textContent=n.i?n.n:rootName();const rows=[['Location',n.path],[n.dir?'Mostly':'Kind',KN[n.k]],['Size on disk',`${fmt(n.z)} (${num(n.z)} bytes)`],...(n.dir?[['Contains',`${many(n.f,'file')}, ${many(n.sd,'folder')}`]]:[]),['Changed',n.m>0?`${new Date(n.m*1000).toLocaleString()}, ${ago(n.m)}`:'Unknown'],['Of its folder',pct(n.z,n.par)],['Of this scan',pct(n.z,S.sum.bytes)]];$('#prl').innerHTML=rows.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');$('#prc').onclick=()=>copy(n.path,'Path copied');open1('#pr')}
+
+/* ---------- right-click menu ---------- */
+const closeCtx=()=>$('#ctx').classList.remove('on');
+function ctxMenu(n,x,y){const mu=S.multi.size>1&&S.multi.has(n.i),b=(k,l,c='')=>`<button role="menuitem" class="${c}" data-c="${k}">${l}</button>`,c=$('#ctx');
+ c.innerHTML=mu?`<p>${num(S.multi.size)} items selected</p>${b('copy','Copy paths')}<hr>${b('del',`Delete these ${S.multi.size}…`,'b bad')}`:`<p>${esc(n.i?n.n:rootName())}, ${fmt(n.z)}</p>${n.dir?b('in','Go inside'):b('open','Open')}${b('show','Show in folder')}${b('copy','Copy path')}${b('props','Properties')}<hr>${n.dir?b('again','Rescan this folder'):''}${b('term','Open terminal here')}${n.dir?b('csv','Export as CSV'):''}${n.i?'<hr>'+b('del','Delete…','b bad'):''}`;
+ c.classList.add('on');c.style.left=Math.max(6,Math.min(x,innerWidth-c.offsetWidth-6))+'px';c.style.top=Math.max(6,Math.min(y,innerHeight-c.offsetHeight-6))+'px';c.onclick=run(e=>{const k=e.target.dataset.c;if(k)return act(k,n)});c.querySelector('button').focus({preventScroll:true})}
+
+/* ---------- dialogs ---------- */
+let before=null;function open1(id,f){before=document.activeElement;$(id).classList.add('on');($(f||id+' .row .b.go')||$(id+' .b')).focus()}
+function shutAll(){let any=false;for(const d of $$('.shade.on'))if(d.id!=='gm'&&!busy){d.classList.remove('on');any=true}if(any)before?.focus?.({preventScroll:true});return any}
+let dl=null,busy=false;
+const inside=(a,b)=>a.path!==b.path&&(a.path.startsWith(b.path+'/')||a.path.startsWith(b.path+'\\'));
+async function ask(l){
+ const full=[];for(const n of l)full.push(n.path?n:await getInfo(n.i));
+ let set=full.filter(n=>n.i&&!n.prot);set=set.filter(n=>!set.some(m=>inside(n,m)));if(!set.length)return toast("This one can't be deleted from here.");
+ dl={list:set};confirm1()}
+function confirm1(){const l=dl.list,one=l.length===1,z=l.reduce((a,b)=>a+b.z,0);
+ $('#dt').textContent=dl.keep?`Delete the extra ${one?'copy':l.length+' copies'}?`:one?`Delete ${l[0].n}?`:`Delete ${num(l.length)} items?`;
+ $('#dp').textContent=(one?`${fmt(z)} in ${folderOf(l[0].path)}`:`${fmt(z)} in total`)+(dl.keep?`. ${dl.keep.path} is kept.`:one&&l[0].dir?`, with ${many(l[0].f,'file')} inside.`:'');
+ $('#dl').hidden=one;$('#dl').innerHTML=one?'':l.map(n=>`<li>${esc(n.path)}</li>`).join('');open1('#del','#dc')}
+async function drop(mode){
+ if(busy||!dl)return;busy=true;const job=dl,l=job.list,perm=mode==='permanent';for(const b of['#dc','#dm','#dx'])$(b).disabled=true;
+ let freed=0,ok=0,bad=[];
+ try{
+  if(job.keep){toast(perm?'Deleting…':'Moving to the trash…',1);const r=await api('/api/dupes/delete',{generation:S.sum.generation,keep:job.keep.i,remove:l.map(n=>n.i),mode});freed=r.freed;ok=r.deleted;bad=r.failed}
+  else for(const n of l){toast(`${perm?'Deleting':'Moving to the trash'}${l.length>1?`, ${ok+bad.length+1} of ${l.length}`:''}…`,1);try{const r=await api('/api/delete',{...who(n),mode});freed+=r.freed;ok++}catch(e){if(e.code===409||!e.code)throw e;bad.push(n.n+': '+e.message)}}
+ }catch(e){bad.push(e.message);if(e.code===409&&/scan changed/.test(e.message)&&!ok){busy=false;end();return fail(e)}}
+ busy=false;end();
+ const done=ok?(perm?`Deleted. ${fmt(freed)} freed.`:`Moved to trash. Empty the trash to free ${fmt(freed)}.`):'';
+ if(ok)await reread();
+ if(bad.length)toast((done?done+' ':'')+(bad.length>1?`${bad.length} couldn't be deleted. First: `:'')+bad[0]);else toast(done);
+ function end(){for(const b of['#dc','#dm','#dx'])$(b).disabled=false;dl=null;shutAll()}}
+$('#dc').onclick=shutAll;$('#dm').onclick=run(()=>drop('trash'));$('#dx').onclick=run(()=>drop('permanent'));
+async function trash(){const r=await api('/api/trash');const none=!r.supported||r.count===0;$('#trm').textContent=!r.supported?"This system doesn't let Diskhoji empty the trash. Use your file manager instead.":r.count===0?'The trash is already empty.':`${r.count==null?'Everything in it':many(r.count,'item')} will be gone for good. This can't be undone.`;$('#trg').hidden=none;$('#trc').textContent=none?'Close':'Cancel';open1('#tr','#trc')}
+$('#trg').onclick=run(async()=>{$('#trg').disabled=true;toast('Emptying the trash…',1);try{await api('/api/trash/empty',{});toast('Trash emptied. Rescan to bring the figures up to date.')}finally{$('#trg').disabled=false;shutAll()}});
+async function missing(){const r=await api('/api/errors');let h='';
+ if(r.count)h+=`<p>${many(r.count,'item')} couldn't be read, so ${r.count===1?"it isn't":"they aren't"} in the total.${ADMIN?'':' Starting Diskhoji with <code>sudo diskhoji --web</code>, or from an administrator terminal on Windows, reads most of them.'}</p><ul class="plist">${r.paths.map(p=>`<li>${esc(p)}</li>`).join('')||'<li>Scan again to list them.</li>'}${r.count>r.paths.length&&r.paths.length?`<li>And ${num(r.count-r.paths.length)} more</li>`:''}</ul>`;
+ if(r.other_disks.length)h+=`<p>A scan stays on one disk. These other disks sit inside this folder and were left out. Scan them on their own, or scan everything together.</p><ul class="plist">${r.other_disks.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`;
+ $('#unb').innerHTML=h||'<p>Everything was read.</p>';open1('#un')}
+
+/* ---------- starting a scan ---------- */
+const startOn=()=>$('#start').classList.contains('on');
+function hideStart(){$('#start').classList.remove('on')}
+async function showStart(){closeCtx();$('#start').classList.add('on');$('#home').style.display='';$('#scan').style.display='none';$('#back').hidden=!S.sum;$('#adm').hidden=ADMIN;
+ const[l,o]=await Promise.all([api('/api/roots'),api('/api/options')]);
+ if(!$('#pathin').value)$('#pathin').value=(l.find(r=>r.label==='Home')||l[0])?.path||'';
+ $('#skiph').checked=o.skip_hidden;$('#excl').value=o.excludes.join(', ');optSum();
+ $('#vols').innerHTML=l.map(r=>{const f=r.total?Math.round(100*r.used/(r.used+r.free||1)):0;return`<button class="v" data-path="${esc(r.path)}"><b>${esc(r.label)}</b><b>${r.total?f+'% full':''}</b><span>${esc(r.path)}</span><span>${r.total?`${fmt(r.free)} free of ${fmt(r.total)}`:''}</span><i><i style="width:${f}%"></i></i></button>`}).join('')+'<button class="v wide" data-all><b>Everything together</b><span>Every disk on this computer in one map</span></button>'}
+const optSum=()=>{$('#optsum').textContent='Scan options'+($('#skiph').checked||$('#excl').value.trim()?', some files are left out':'')};
+const saveOpts=()=>{optSum();return api('/api/options',{skip_hidden:$('#skiph').checked,excludes:$('#excl').value.split(/[,;\n]/).map(s=>s.trim()).filter(Boolean)})};
+$('#skiph').onchange=$('#excl').onchange=run(saveOpts);
+function showScan(name){$('#start').classList.add('on');$('#home').style.display='none';$('#back').hidden=true;$('#scan').style.display='block';$('#sw').textContent='Scanning '+name;$('#sb').textContent='0 B';$('#sf').textContent=$('#curp').textContent='';$('#sp').style.width='';poll.t0=performance.now();$('#stop').focus()}
+async function begin(path){await saveOpts();await api('/api/scan',path===null?{all:true}:{path});showScan(path===null?'every disk':path);return poll()}
+const again=()=>S.sum?begin(S.sum.multi?null:S.sum.root):showStart();
+let pn=0;async function poll(back){const my=++pn,was=S.sum?.generation||0;let miss=0;
+ for(;;){let s;try{s=await api('/api/status');miss=0}catch(e){if(++miss>8)throw e;await new Promise(r=>setTimeout(r,300));continue}
+  if(my!==pn)return;if(s.state!=='scanning'){if(s.generation>was)return load(back);return S.sum?(hideStart(),toast('Scan cancelled. Showing the last one.')):showStart()}
+  $('#sb').textContent=fmt(s.bytes);$('#sf').textContent=`${many(s.files,'file')} in ${((performance.now()-poll.t0)/1000).toFixed(1)} s`;$('#curp').textContent='\u200e'+s.current;$('#sbar').classList.toggle('any',!s.expected);$('#sp').style.width=s.expected?Math.min(100,100*s.bytes/s.expected)+'%':'';
+  await new Promise(r=>setTimeout(r,140))}}
+$('#sc').onclick=run(()=>{const p=$('#pathin').value.trim();return p?begin(p):toast('Type a folder to scan, or pick a disk below.')});$('#pathin').onkeydown=e=>{if(e.key==='Enter')$('#sc').click()};
+$('#br').onclick=run(async()=>{$('#br').disabled=true;try{const r=await api('/api/pick',{});if(r.path)$('#pathin').value=r.path}finally{$('#br').disabled=false}});
+$('#vols').onclick=run(e=>{const b=e.target.closest('.v');if(b)return begin('all'in b.dataset?null:b.dataset.path)});
+$('#stop').onclick=run(()=>api('/api/cancel',{}));$('#rescan').onclick=run(again);$('#back').onclick=hideStart;
+
+/* ---------- pointer on the chart ---------- */
+let dn=null,mv=0;
+cv.onpointerdown=e=>{dn=[e.clientX,e.clientY];mv=0;if(S.view==='3d'){cv.setPointerCapture(e.pointerId);if(S.zoom)for(let i=0;i<4;i++)city(i)}};
+cv.onpointermove=e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(dn&&S.view==='3d'){const dx=e.clientX-dn[0],dy=e.clientY-dn[1];mv+=Math.abs(dx)+Math.abs(dy);if(mv>4){dn=[e.clientX,e.clientY];if(e.shiftKey){px+=dx;py+=dy}else{if(popOpen())shutPop();yaw-=dx*.007;pit=Math.max(.3,Math.min(1.35,pit+dy*.006))}hov=null;$('#tip').style.display='none';paint();return}}
+ const b=hit(x,y);if(b!==hov){hov=b;paint()}const T=$('#tip');if(!b){T.style.display='none';return}const n=b.n;T.innerHTML=b.d===2?`<b>${esc(n.n)}</b><span>${fmt(n.z)} together</span>`:b.d>2&&b.d<5?`<b>${esc(n.n)}</b><span>${fmt(n.z)}</span>`:`<b>${esc(n.n)}</b><span>${fmt(n.z)}, ${n.dir?'folder, mostly '+KN[n.k].toLowerCase():KN[n.k]}<br>Changed ${ago(n.m)}</span>`;T.style.display='block';T.style.left=Math.min(x+16,W-T.offsetWidth-6)+'px';T.style.top=(y+20+T.offsetHeight>H?y-T.offsetHeight-12:y+18)+'px'};
+cv.onpointerup=cv.onpointercancel=()=>{dn=null};cv.onpointerleave=()=>{hov=null;$('#tip').style.display='none';paint()};
+cv.onclick=run(async e=>{if(mv>=5&&S.view==='3d')return;const b=hov;if(!b||b.d>2&&b.d<5){shutPop();return clearSel()}if(e.ctrlKey||e.metaKey)return toggle(b.n);const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;shutPop();if(await select(b.n.i)&&!cv.dbl)pop(x,y)});
+cv.ondblclick=run(async()=>{const b=hov;shutPop();if(!b||b.d>2&&b.d<5)return;++mv2;cv.dbl=1;setTimeout(()=>cv.dbl=0,400);await zoom(b.n.i)});
+cv.addEventListener('wheel',e=>{if(S.view!=='3d')return;e.preventDefault();if(popOpen())shutPop();zm=Math.max(.6,Math.min(6,zm*Math.exp(-e.deltaY*.0012)));paint()},{passive:false});
+cv.oncontextmenu=e=>{e.preventDefault();const b=hov;if(!b||b.d>2&&b.d<5||!S.sum)return;shutPop();if(!S.multi.has(b.n.i))select(b.n.i).catch(fail);ctxMenu(b.n,e.clientX,e.clientY)};
+$('#views').onclick=e=>{const v=e.target.dataset.v;if(v)view(v)};$('#reset').onclick=()=>{shutPop();resetCam();paint()};
+$('#col').onchange=e=>{S.col=e.target.value;keep.set('dk-colour',S.col);note();paint()};$('#hgt').onchange=e=>{S.h=e.target.value;keep.set('dk-height',S.h);note();near=-1;paint()};
+$('#whole').onchange=e=>{S.whole=e.target.checked;keep.set('dk-whole',S.whole?1:0);near=-1;paint()};
+$('#sort').onchange=run(async e=>{S.sort=e.target.value;keep.set('dk-sort',S.sort);kids.clear();await Promise.all([...S.open].map(i=>need(i).catch(()=>S.open.delete(i))));side()});
+
+/* ---------- everything else you can click ---------- */
+$('#crumbs').onclick=run(e=>{const i=e.target.dataset.i;if(i)return zoom(+i)});
+$('#disk').onclick=run(e=>{if(e.target.closest('[data-un]'))return missing();const b=e.target.closest('[data-k]');if(b)kind(+b.dataset.k)});
+$('#rail').onclick=e=>{if(e.target.closest('[data-fold]'))return fold(!shutSide());const b=e.target.closest('[data-t]');if(b){S.tab=b.dataset.t;S.q=$('#find').value='';hits=null;shutSide()?fold(false):side()}};
+async function flip(id){S.open.has(id)?S.open.delete(id):(S.open.add(id),side(),await need(id));side()}
+$('#list').onclick=run(async e=>{const d=e.target.closest('button')?.dataset||{},r=e.target.closest('.r');
+ if(d.more!==undefined){const i=+d.more;shown.set(i,(shown.get(i)||PAGE)+500);return side()}
+ if(d.moreg){shown.set(d.moreg,1e4);return side()}
+ if(d.clean!==undefined)return ask(found.clean[d.clean].items);
+ if(d.keep){const[x,i]=d.keep.split(',').map(Number);keepIx.set(dup.groups[x].files[0].i,i);return side()}
+ if(d.extra!==undefined){const gr=dup.groups[d.extra],k=Math.min(keepIx.get(gr.files[0].i)||0,gr.files.length-1);dl={keep:gr.files[k],list:gr.files.filter((_,i)=>i!==k)};return confirm1()}
+ if(d.dup){await api('/api/dupes/'+d.dup,{});return dupes()}
+ if(d.m)return;
+ if(d.x&&r?.querySelector('.tw[aria-label]'))return flip(+d.x);
+ if(r?.dataset.k)return kind(+r.dataset.k);
+ if(r?.dataset.i){const i=+r.dataset.i;if(e.ctrlKey||e.metaKey)return toggle(seen.get(i));shutPop();r.focus();await select(i,{quick:1})}});
+$('#list').ondblclick=run(e=>{const r=e.target.closest('.r[data-i]');if(r&&!e.target.closest('button'))return zoom(+r.dataset.i)});
+$('#list').oncontextmenu=e=>{const r=e.target.closest('.r[data-i]');if(!r)return;e.preventDefault();const n=seen.get(+r.dataset.i),b=r.getBoundingClientRect();if(!n)return;if(!S.multi.has(n.i))select(n.i,{quick:1}).catch(fail);ctxMenu(n,e.clientX||b.left+40,e.clientY||b.bottom)};
+let st;$('#find').oninput=e=>{S.q=e.target.value.trim();hits=null;if(!S.sum)return;S.q&&shutSide()?fold(false):side();clearTimeout(st);st=setTimeout(run(search),S.q?140:0)};
+$('#menub').onclick=()=>$('#menu').classList.toggle('on');addEventListener('pointerdown',e=>{if(!e.target.closest('#menu'))$('#menu').classList.remove('on');if(!e.target.closest('#ctx'))closeCtx()});
+function setTheme(v){theme=v;K=PAL[v];document.documentElement.dataset.theme=v;keep.set('dk-theme',v);note();if(S.sum){head();side();pick();paint()}}
+document.addEventListener('click',run(async e=>{const m=e.target.closest('[data-m]')?.dataset.m;
+ if(e.target.closest('[data-close]')||e.target.classList.contains('shade')&&e.target.id!=='gm'){shutAll();shutPop()}
+ if(!m)return;$('#menu').classList.remove('on');
+ if(m==='start')return showStart();if(m==='theme')return setTheme(theme==='dark'?'light':'dark');if(m==='about')return open1('#ab');if(m==='game')return playGame();
+ if(m==='trash')return trash();if(!S.zoom)return;if(m==='csv')return act('csv',S.zoom);if(m==='term')return act('term',S.zoom)}));
+let game=null;const gameOn=()=>$('#gm').classList.contains('on');
+function playGame(){$('#gm').classList.add('on');if(!game){let s;try{s=localStorage;s.getItem('x')}catch(e){const m={};s={getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=String(v)}}}game=window.Voyage($('#gcv'),s)}$('#gcv').focus()}
+const quitGame=()=>{if(game){game.pause();$('#gm').classList.remove('on')}};$('#gx').onclick=quitGame;
+$('#bo').onclick=run(()=>act(S.sel.dir?'in':'open',S.sel));$('#bs').onclick=run(()=>act('show',S.sel));$('#bd').onclick=run(()=>ask(S.multi.size>1?[...S.multi.values()]:[S.sel]));
+
+/* ---------- keys ---------- */
+async function arrow(k){
+ const rows=$$('#list .r[data-i]');if(!rows.length)return;let at=rows.findIndex(r=>+r.dataset.i===S.sel?.i);const n=S.sel,tree=S.tab==='folders'&&!S.q;shutPop();
+ if(k==='ArrowRight'){if(tree&&n?.dir&&!S.open.has(n.i))return flip(n.i);if(!tree)return;at++}
+ else if(k==='ArrowLeft'){if(!tree||!n)return;if(n.dir&&S.open.has(n.i))return flip(n.i);const p=n.anc?.at(-1);if(p)return select(p,{quick:1});return}
+ else at=at<0?0:at+(k==='ArrowDown'?1:-1);
+ const r=rows[Math.max(0,Math.min(rows.length-1,at))];r.focus({preventScroll:true});await select(+r.dataset.i,{quick:1})}
+addEventListener('keydown',run(async e=>{const k=e.key,box=$('.shade.on .card');
+ if(gameOn()){if(k==='Escape')quitGame();return}
+ if(k==='Tab'&&box){const f=[...box.querySelectorAll('button:not([hidden]):not(:disabled),a')],i=f.indexOf(document.activeElement);if(e.shiftKey?i<=0:i===f.length-1){e.preventDefault();f.at(e.shiftKey?-1:0).focus()}return}
+ if($('#ctx').classList.contains('on')&&/^Arrow(Up|Down)$/.test(k)){e.preventDefault();const f=$$('#ctx button'),i=f.indexOf(document.activeElement);return f.at((i+(k==='ArrowDown'?1:-1))%f.length).focus()}
+ if(k==='Escape'){$('#menu').classList.remove('on');if($('#ctx').classList.contains('on'))return closeCtx();if(shutAll())return;if(startOn())return S.sum&&$('#scan').style.display!=='block'?hideStart():0;if(popOpen())return shutPop();if(S.q){$('#find').value=S.q='';hits=null;return side()}if(S.sel)return clearSel();return}
+ if(box||startOn()||!S.sum)return;const c=e.ctrlKey||e.metaKey,typing=e.target.matches('input,select,textarea');
+ if(k==='F5'&&!c){e.preventDefault();return again()}
+ if(c&&k.toLowerCase()==='f'){e.preventDefault();$('#find').focus();$('#find').select();return}
+ if(e.target.id==='find'&&k==='ArrowDown'){e.preventDefault();$('#find').blur();return arrow(k)}
+ if(typing||e.altKey)return;const n=S.sel;
+ if(c){const l=k.toLowerCase();if(l==='c'&&n&&!String(getSelection())){e.preventDefault();return act('copy',n)}if(l==='o'&&n){e.preventDefault();return act(n.dir?'show':'open',n)}if(l==='e'){e.preventDefault();return act('csv',S.zoom)}if(l==='a'){e.preventDefault();const list=kids.get(S.zoom.i)?.list||[];S.multi=new Map(list.map(x=>[x.i,x]));S.sel=list[0]||null;++mv2;shutPop();side();pick();paint()}return}
+ if(k==='[')return fold(!shutSide());if('1234'.includes(k))return view(VW[k-1][0]);
+ if(k==='Backspace'){e.preventDefault();if(S.zoom.i)return zoom(S.zoom.anc.at(-1)||0);return}
+ if(k==='Delete'){if(S.multi.size>1)return ask([...S.multi.values()]);if(n)return ask([n]);return}
+ if(/^Arrow/.test(k)){e.preventDefault();return arrow(k)}
+ if(k==='Enter'){const r=e.target.closest?.('.r');if(r?.dataset.k)return kind(+r.dataset.k);if(e.target.closest?.('button'))return;if(n?.dir)return zoom(n.i);if(n&&await select(n.i))return pop(W/2,60)}}));
+
+if(keep.get('dk-side')==='shut')$('#work').classList.add('shut');
+view(S.view,1);new ResizeObserver(paint).observe($('#box'));document.fonts?.ready.then(paint);
+/* another tab may have scanned something else meanwhile */
+addEventListener('focus',()=>{if(S.sum&&!startOn()&&!loading&&!busy)api('/api/status').then(s=>{if(s.state==='ready'&&s.generation!==S.sum.generation)return load();if(s.state==='scanning'){showScan(s.root||'');return poll()}}).catch(()=>{})});
+run(async()=>{const s=await api('/api/status');if(s.state==='scanning'){showScan('this computer');return poll()}if(s.state==='ready')return load();return showStart()})();
+window.dk={S,view,zoom,select,act,ask,get B(){return B},get game(){return game},get dup(){return dup},get found(){return found},paint,cam:()=>({yaw,pit,near,t}),turn(y){yaw=y;paint()}};
+}
+
+</script>
+</body>
+</html>
