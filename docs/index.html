@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diskhoji: see what fills your disk</title>
+<meta name="description" content="Diskhoji turns your disk into a 3D city you can walk around, then helps you get the space back. A fast, private 9 MB app for Linux, macOS and Windows. Free and open source.">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="canonical" href="https://diskhoji.org/">
+<meta property="og:title" content="Diskhoji: see what fills your disk">
+<meta property="og:description" content="Your disk as a 3D city. Find the big, the old and the duplicated, and get the space back. Free for Linux, macOS and Windows.">
+<meta property="og:image" content="https://diskhoji.org/shots/share.jpg">
+<meta property="og:url" content="https://diskhoji.org/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="Mukta-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+@font-face{font-family:Mukta;src:url(Mukta-Regular.ttf) format('truetype');font-weight:100 500;font-display:swap}
+@font-face{font-family:Mukta;src:url(Mukta-SemiBold.ttf) format('truetype');font-weight:501 900;font-display:swap}
+:root{--sea:#0b1a24;--deep:#10222d;--mist:#dbe7ec;--foam:#f8fbfc;--line:#c3d3da;--ink:#0f2530;--ink2:#3a5562;--gold:#e0a43a;--link:#7a5208}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{background:var(--foam);color:var(--ink);font:500 18px/1.6 Mukta,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+img,canvas{display:block;max-width:100%}
+a{color:var(--link);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:4px}
+h1,h2,h3{line-height:1.15;font-weight:700;text-wrap:balance}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.015em}
+h2{font-size:clamp(29px,3.6vw,42px);letter-spacing:-.01em}
+h3{font-size:21px;line-height:1.3}
+p{max-width:64ch;text-wrap:pretty}
+code{font:500 .86em/1.5 ui-monospace,"Cascadia Mono",Menlo,Consolas,monospace}
+.wrap{width:min(1180px,100% - 48px);margin-inline:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:8px 24px;border-radius:10px;border:1px solid currentColor;font:700 18px/1.2 Mukta,sans-serif;color:inherit;text-decoration:none;background:none;cursor:pointer}
+.btn.go{background:var(--gold);border-color:var(--gold);color:#1b1304}
+.btn.go:hover{background:#edb551}
+section{padding:104px 0}
+.lead{color:var(--ink2);font-size:20px;margin-top:16px}
+
+nav{position:sticky;top:0;z-index:5;background:#080c15;color:#e9f1f3}
+nav .wrap{display:flex;align-items:center;gap:8px 26px;min-height:60px}
+nav a{color:#c6d6dd;text-decoration:none;font-size:17px;padding:8px 0}
+nav a:hover{color:#fff}
+.brand img{border-radius:7px}.myth img{border-radius:22%}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;color:#fff;font-weight:700;font-size:20px}
+
+/* the painting is the hero: words sit in its empty sky, nothing covers the boat or the ring */
+#hero{background:var(--sea);color:#e9f1f3;padding:0}
+#scene{background:linear-gradient(#080c15 60%,var(--sea));isolation:isolate}
+#scene picture{display:block;position:relative;z-index:-1;margin-top:max(24px - 16vw,-236px)}
+#scene img{width:100%;height:auto;aspect-ratio:1376/768;max-height:980px;object-fit:cover;object-position:center 60%;-webkit-mask:linear-gradient(transparent,#000 14%,#000 90%,transparent);mask:linear-gradient(transparent,#000 14%,#000 90%,transparent)}
+/* quiets the few stars right behind the words */
+#scene picture::after{content:"";position:absolute;inset:0 45% 72% 0;background:linear-gradient(90deg,#080c15 75%,transparent);-webkit-mask:linear-gradient(#000 62%,transparent);mask:linear-gradient(#000 62%,transparent)}
+#hero .copy{padding:26px 0 0}
+#hero h1{font-size:clamp(34px,4.6vw,60px)}
+#hero .copy p{font-size:19px;line-height:1.5;margin:10px 0 18px;color:#e3edf1;max-width:58ch}
+.acts{display:flex;flex-wrap:wrap;gap:12px}
+#hero small{display:block;padding:8px 0 16px;font-size:17px;color:#c6d6dd}
+.win{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--foam)}
+.win img{width:100%;height:auto}
+#hero .under{background:linear-gradient(180deg,transparent 52%,var(--foam) 52%)}
+#hero .win{border-color:#234050}
+
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:34px 0 18px;padding:4px;border:1px solid var(--line);border-radius:12px;width:fit-content;background:#fff}
+.tabs button{border:0;background:none;color:inherit;font:700 18px/1 Mukta,sans-serif;padding:13px 22px;border-radius:8px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--gold);color:#1b1304}
+#say{min-height:3.2em;color:var(--ink2);margin-bottom:18px}
+
+#back{background:var(--mist)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px 72px;align-items:center}
+.pair+.pair{margin-top:88px}
+.pair .win{max-width:552px;justify-self:end}
+.pair .win.l{order:-1;justify-self:start}
+.pair h3{font-size:28px;margin-bottom:12px}
+.pair p+p{margin-top:14px}
+
+.counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#2c4a5a;border:1px solid #2c4a5a;border-radius:12px;overflow:hidden;margin-bottom:32px}
+.counts div{background:rgba(11,26,36,.94);padding:14px 22px;display:flex;flex-direction:column-reverse}
+.counts dt{color:#b9cad2;font-size:16px}
+.counts dd{font-size:32px;font-weight:700;line-height:1.2}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:36px}
+.four>div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px}
+.four svg{width:30px;height:30px;color:#a86f08;margin-bottom:12px}
+.four p{font-size:16px;line-height:1.5;color:var(--ink2);margin-top:6px}
+
+#voyage{background:var(--sea);color:#e9f1f3}
+#voyage .lead{color:#b9cad2}
+#gamebox{margin:36px 0 18px}
+#game{width:100%;height:auto;aspect-ratio:1040/440;border-radius:14px;outline:none;background:#081319}
+#game:focus-visible{box-shadow:0 0 0 3px var(--gold)}
+#voyage .how{color:#b9cad2;font-size:17px}
+
+.plats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:40px}
+.plat{border:1px solid var(--line);border-radius:12px;padding:26px;background:#fff;display:flex;flex-direction:column;gap:16px}
+.plat.mine{border:2px solid var(--gold);padding:25px}
+.plat header>span{display:block;color:var(--ink2);font-size:16px}
+.plat h3{font-size:25px}
+.plat p{font-size:16px;line-height:1.5;color:var(--ink2)}
+.cmd{display:flex;align-items:center;gap:8px;background:var(--mist);border-radius:8px;padding:6px 6px 6px 14px}
+.cmd code{flex:1;overflow-wrap:anywhere;padding:6px 0;font-size:14px}
+.cmd button{flex:none;border:0;border-radius:6px;background:#fff;color:var(--ink);font:700 15px/1 Mukta,sans-serif;padding:11px 13px;cursor:pointer}
+.src{margin-top:34px;color:var(--ink2)}
+
+#varuna{background:var(--mist)}
+.myth{display:grid;grid-template-columns:260px minmax(0,1fr);gap:64px;align-items:center}
+.myth p{margin-top:16px}
+
+footer{background:var(--sea);color:#b9cad2;padding:34px 0;font-size:16px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center}
+footer a{color:#e9f1f3}footer span{margin-right:auto}
+
+@media(max-width:900px){section{padding:72px 0}.pair,.plats{grid-template-columns:minmax(0,1fr)}.four{grid-template-columns:repeat(2,minmax(0,1fr))}.pair .win,.pair .win.l{order:0;justify-self:start}.pair{gap:28px}.myth{grid-template-columns:minmax(0,1fr);gap:28px}.myth img{width:150px}}
+@media(max-width:640px){#scene picture{margin-top:-44px}#scene img{aspect-ratio:auto;height:330px;object-position:54% 50%}#hero .copy .btn{flex:1 1 auto;padding:8px 12px;font-size:16px;white-space:nowrap}#scene picture::after{content:none}.counts{grid-template-columns:repeat(2,minmax(0,1fr))}.four{gap:10px}.four>div{padding:16px}.wrap{width:calc(100% - 32px)}nav a:not(.brand):not(.keep){display:none}body{font-size:17px}.tabs{width:100%}.tabs button{flex:1;padding:13px 6px}#game{border-radius:8px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="#hero"><img src="favicon-64.png" alt="" width="30" height="30">Diskhoji</a>
+  <a href="#features">Features</a>
+  <a href="#views">Views</a>
+  <a href="#back">Clean up</a>
+  <a class="keep" href="#voyage">Play</a>
+  <a href="https://github.com/singhpratech/diskhoji">GitHub</a>
+  <a class="keep" href="#install">Download</a>
+</div></nav>
+
+<header id="hero">
+  <div id="scene">
+    <div class="wrap copy">
+      <h1>See what fills your disk</h1>
+      <p>Your files as a 3D city. Big things take up more ground, old things stand taller. Click one to see what it is, then keep it or clear it.</p>
+      <div class="acts">
+        <a class="btn go" id="dl-primary" href="#install">Download</a>
+        <a class="btn" href="#voyage">Play the game</a>
+      </div>
+    </div>
+    <picture>
+      <source srcset="hero.webp" type="image/webp">
+      <img src="hero.jpg" width="1376" height="768" fetchpriority="high" alt="A boat with a crocodile prow sails a sea of glowing tiles at dusk, under a golden rope ring that hangs like the moon.">
+    </picture>
+  </div>
+  <div class="wrap">
+    <small>Free and open source, for Linux, macOS and Windows. One 9 MB file, no account.</small>
+    <dl class="counts" aria-label="Downloads so far">
+      <div><dt>All downloads</dt><dd id="dl-install">482</dd></div>
+      <div><dt>Windows</dt><dd id="n-windows">269</dd></div>
+      <div><dt>macOS</dt><dd id="n-macos">125</dd></div>
+      <div><dt>Linux</dt><dd id="n-linux">88</dd></div>
+    </dl>
+  </div>
+  <div class="under"><div class="wrap"><div class="win"><img src="shots/app.webp" width="1440" height="900" alt="Diskhoji showing a home folder as a 3D city: tall gold blocks for pictures, blue for videos, pink for archives, with the folder list beside it."></div></div></div>
+</header>
+
+<section id="features"><div class="wrap">
+  <h2>Everything it does</h2>
+  <div class="four">
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg><h3>3D city</h3><p>Bigger files take more ground, older ones stand taller. Turn it, zoom in, click any building.</p></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM12 4v16M12 11h8M4 14h8"/></svg><h3>Map, Rings and Grid</h3><p>Three more ways to see the same folder, one click apart.</p></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 18V6.500A1.500 1.500 0 0 1 5 5h4l2 2.500h8A1.500 1.500 0 0 1 20.500 9v9a1.500 1.500 0 0 1-1.500 1.500H5A1.500 1.500 0 0 1 3.500 18z"/></svg><h3>Folders</h3><p>Every folder, sorted by size, name, date or number of files.</p></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.500" cy="7.500" r="3.500"/><rect x="14" y="4" width="6.500" height="7" rx="1"/><path d="M7.500 14l4 6.500h-8zM14 14h6.500v6.500H14z"/></svg><h3>File types</h3><p>Nine kinds, from video to code. Click one to light it up in the chart.</p></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3l-3 8M6 11h11l2 9H4zM9 20v-4M14 20v-4"/></svg><h3>Clean up</h3><p>Old installers, build leftovers, caches and big logs, with a note on what each one is.</p></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="11" height="11" rx="1.500"/><path d="M19 9v9.500a1 1 0 0 1-1 1H9"/></svg><h3>Duplicates</h3><p>Truly identical files, found by reading them. One copy always stays.</p></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/></svg><h3>Old and large</h3><p>Files over 50 MiB that nobody has changed for a year.</p></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg><h3>Safe deleting</h3><p>It always asks first and suggests the trash. Totals update right away.</p></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg><h3>Fast scan</h3><p>Over half a million files a second on a Core i9 laptop with an SSD.</p></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg><h3>Honest numbers</h3><p>Counts the space files really take, and lists every folder it couldn't read.</p></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg><h3>Search and export</h3><p>Find names with * and ?, skip what you like, save any folder as a CSV.</p></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1.500"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><h3>Private</h3><p>No tracking, no ads, no account. It goes online only if you ask it to check for updates.</p></div>
+  </div>
+</div></section>
+
+<section id="views" style="padding-top:0"><div class="wrap">
+  <h2>Four ways to look at one disk</h2>
+  <p class="lead">Switch any time. Your selection, colours and place in the folders come with you.</p>
+  <div class="tabs" role="tablist" aria-label="Views">
+    <button role="tab" id="t-app" aria-controls="view" aria-selected="false" tabindex="-1">3D</button>
+    <button role="tab" id="t-map" aria-controls="view" aria-selected="true">Map</button>
+    <button role="tab" id="t-rings" aria-controls="view" aria-selected="false" tabindex="-1">Rings</button>
+    <button role="tab" id="t-grid" aria-controls="view" aria-selected="false" tabindex="-1">Grid</button>
+  </div>
+  <p id="say">The same city from straight above. Every rectangle is a file and its area is its size, so the big ones can't hide.</p>
+  <div class="win" id="view" role="tabpanel" aria-labelledby="t-map"><img id="pic" src="shots/map.webp" width="1440" height="900" alt="The Map view" loading="lazy"></div>
+</div></section>
+
+<section id="back"><div class="wrap">
+  <div class="pair">
+    <div>
+      <h2>Then get the space back</h2>
+      <p class="lead">Clean up gathers the things you can most likely do without: old installers, build output, app caches, logs and more. Each group says what it is and what happens if you remove it.</p>
+      <p class="lead">Nothing is deleted until you confirm, and it goes to the trash first unless you choose otherwise.</p>
+    </div>
+    <div class="win"><img src="shots/clean.webp" width="552" height="676" loading="lazy" alt="The Clean up list, with downloaded installers, build output and app caches, each with its size."></div>
+  </div>
+  <div class="pair">
+    <div class="win l"><img src="shots/duplicates.webp" width="552" height="428" loading="lazy" alt="The Duplicates list: two identical videos, the older one marked keep."></div>
+    <div>
+      <h3>Real duplicates only</h3>
+      <p>Diskhoji reads the files themselves, so two that merely share a name or a size are never called duplicates. The oldest copy is marked to keep, and it always leaves you one.</p>
+      <h3 style="margin-top:38px">Old and large</h3>
+      <p>The big files nobody has changed in a long time, in one list. Usually the quickest gigabytes on the disk.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="voyage"><div class="wrap">
+  <h2>Sail the seven seas while it scans</h2>
+  <p class="lead">The Seeker's Voyage comes with the app and works offline. Leap reefs, ride whales, outrun a ghost fleet and face the leviathan. Then try the endless sea, or the new one that opens every day.</p>
+  <div id="gamebox"><canvas id="game" width="1040" height="440" tabindex="0" aria-label="The Seeker's Voyage, a side-scrolling boat game. Space leaps, down arrow dives, P pauses."></canvas></div>
+  <p class="how">Space, ↑ or tap to leap, and again in the air for a second leap. ↓ dives. On a touch screen, tap the left side to dive. Your stars are saved on this device.</p>
+</div></section>
+
+<section id="install"><div class="wrap">
+  <h2>Download Diskhoji</h2>
+  <p class="lead">Free, under the MIT license.</p>
+  <div class="plats">
+    <div class="plat" id="plat-linux">
+      <header><h3>Linux</h3><span>64-bit Intel or AMD</span></header>
+      <a class="btn go" id="dl-linux" href="https://github.com/singhpratech/diskhoji/releases/download/v0.3.1/diskhoji-v0.3.1-linux-x86_64.tar.gz">Download for Linux</a>
+      <div class="cmd"><code>curl -fsSL https://diskhoji.org/install.sh | sh</code><button aria-label="Copy the Linux command">Copy</button></div>
+      <p>The command installs it and adds it to your applications menu. If you download the AppImage instead, allow it to run in its file properties, then double-click it.</p>
+    </div>
+    <div class="plat" id="plat-macos">
+      <header><h3>macOS</h3><span>Apple silicon</span></header>
+      <a class="btn go" id="dl-mac" href="https://github.com/singhpratech/diskhoji/releases/download/v0.3.1/Diskhoji-v0.3.1-macos-arm64.dmg">Download for macOS</a>
+      <div class="cmd"><code>curl -fsSL https://diskhoji.org/install.sh | sh</code><button aria-label="Copy the macOS command">Copy</button></div>
+      <p>Open the file and drag Diskhoji into Applications. Apple hasn't notarized it, so the first launch is blocked: go to System Settings, Privacy &amp; Security, and choose <b>Open Anyway</b>.</p>
+    </div>
+    <div class="plat" id="plat-windows">
+      <header><h3>Windows</h3><span>64-bit</span></header>
+      <a class="btn go" id="dl-win" href="https://github.com/singhpratech/diskhoji/releases/download/v0.3.1/diskhoji-v0.3.1-windows-x86_64.msi">Download for Windows</a>
+      <div class="cmd"><code>irm https://diskhoji.org/install.ps1 | iex</code><button aria-label="Copy the Windows command">Copy</button></div>
+      <p>It isn't code-signed yet, so Windows may warn about an unknown publisher: choose <b>More info</b>, then <b>Run anyway</b>. There is also a <a id="dl-zip" href="https://github.com/singhpratech/diskhoji/releases/download/v0.3.1/diskhoji-v0.3.1-windows-x86_64.zip">portable zip</a>.</p>
+    </div>
+  </div>
+  <p class="src">On an Intel Mac, or want to build it yourself? With <a href="https://rustup.rs">Rust</a> installed, run <code>cargo install --git https://github.com/singhpratech/diskhoji --locked</code></p>
+</div></section>
+
+<section id="varuna"><div class="wrap myth">
+  <img src="icon.png" width="260" height="260" loading="lazy" alt="The Diskhoji emblem: a golden rope ring around coloured blocks.">
+  <div>
+    <h2>Under Varuna's watch</h2>
+    <p>In the oldest Vedic hymns, Varuna is lord of the waters. He knows every blink of every eye, and the stars are his spies. The golden ring in the emblem is his pasha, the rope that holds all things to account.</p>
+    <p><i lang="hi">खोजी</i>, khoji, means seeker. Diskhoji looks across your disk in that spirit: every byte, accounted for.</p>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <span>Made by <a href="https://theaivibe.org/about" rel="author">Prateek Singh</a></span>
+  <a href="https://github.com/singhpratech/diskhoji">Source code</a>
+  <a href="https://github.com/singhpratech/diskhoji/issues">Report a problem</a>
+  <a href="https://github.com/singhpratech/diskhoji/releases">All releases</a>
+  <a href="https://kevat.app">Kevat, the sister app</a>
+</div></footer>
+
+<script src="voyage.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+/* the four views */
+const SAY = {
+  app: ['The 3D view', 'Ground is size and height is age, so forgotten giants stand out from across the room. Prefer the biggest to be tallest? Switch the height to size. Drag to turn, scroll to zoom.'],
+  map: ['The Map view', $('say').textContent],
+  rings: ['The Rings view', 'The folder you are in sits at the centre, and each ring goes one folder deeper. Good for seeing how everything is nested.'],
+  grid: ['The Grid view', 'One equal square per file, stronger colour for bigger ones. It shows the crowds of small files the other views shrink to slivers.'],
+};
+const tabs = [...document.querySelectorAll('[role=tab]')];
+function show(tab, focus){
+  const k = tab.id.slice(2);
+  tabs.forEach(b => { b.setAttribute('aria-selected', b === tab); b.tabIndex = b === tab ? 0 : -1; });
+  $('view').setAttribute('aria-labelledby', tab.id);
+  $('pic').src = 'shots/' + k + '.webp'; $('pic').alt = SAY[k][0]; $('say').textContent = SAY[k][1];
+  if (focus) tab.focus();
+}
+tabs.forEach((b, i) => {
+  b.onclick = () => show(b);
+  b.onkeydown = e => { const d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (d) show(tabs[(i + d + tabs.length) % tabs.length], true); };
+});
+
+/* copy buttons */
+document.querySelectorAll('.cmd button').forEach(b => b.onclick = async () => {
+  try { await navigator.clipboard.writeText(b.previousElementSibling.textContent); b.textContent = 'Copied'; }
+  catch (e) { getSelection().selectAllChildren(b.previousElementSibling); b.textContent = 'Press Ctrl+C'; }
+  setTimeout(() => b.textContent = 'Copy', 1800);
+});
+
+/* the right download for this computer, and GitHub's own download counts, added up
+   over every release. The numbers in the page are a floor for when GitHub is slow. */
+(async () => {
+  const ua = navigator.userAgent, phone = /Android|iPhone|iPad/i.test(ua);
+  const os = phone ? null : /Windows/i.test(ua) ? 'windows' : /Mac/i.test(ua) ? 'macos' : /Linux/i.test(ua) ? 'linux' : null;
+  const btn = {linux: $('dl-linux'), macos: $('dl-mac'), windows: $('dl-win')}, p = $('dl-primary');
+  if (os) { p.textContent = btn[os].textContent; p.href = btn[os].href; $('plat-' + os).classList.add('mine'); }
+  try {
+    const r = await fetch('https://api.github.com/repos/singhpratech/diskhoji/releases?per_page=100');
+    if (!r.ok) return;
+    const rels = (await r.json()).filter(x => !x.draft && !x.prerelease), n = {linux: 0, macos: 0, windows: 0};
+    let all = 0;
+    for (const a of rels.flatMap(x => x.assets)) {
+      all += a.download_count; const s = a.name.toLowerCase();
+      for (const k in n) if (s.includes(k)) n[k] += a.download_count;
+    }
+    const num = v => v.toLocaleString('en-US');
+    const floor = e => +e.textContent.replace(/\D/g, '');
+    if (all > floor($('dl-install'))) $('dl-install').textContent = num(all);
+    for (const k in n) if (n[k] > floor($('n-' + k))) $('n-' + k).textContent = num(n[k]);
+    const now = rels[0]?.assets || [], pick = (...e) => { for (const s of e) { const a = now.find(a => a.name.endsWith(s)); if (a) return a.browser_download_url; } };
+    const best = {linux: pick('.AppImage', 'linux-x86_64.tar.gz'), macos: pick('.dmg'), windows: pick('.msi')};
+    for (const k in best) if (best[k]) btn[k].href = best[k];
+    const zip = pick('windows-x86_64.zip'); if (zip) $('dl-zip').href = zip;
+    if (os) p.href = btn[os].href;
+  } catch (e) { /* the links in the page still work */ }
+})();
+
+/* the game wakes up when you reach it and drops anchor when you leave */
+let game = null;
+new IntersectionObserver(([e]) => {
+  if (e.isIntersecting && !game) {
+    let store; try { store = localStorage; store.getItem('x'); } catch (_) { const m = {}; store = {getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = String(v); }}; }
+    game = window.Voyage($('game'), store);
+  } else if (!e.isIntersecting && game) game.pause();
+}, {threshold: .05}).observe($('game'));
+</script>
+</body>
+</html>
